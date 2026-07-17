@@ -29,7 +29,7 @@ interface AIRecommendationPanelProps {
   onCommit: (request: AIChangeRequest) => void
   onUndo: () => void
   onReopen: (insightId: string) => void
-  onOpenEvidence: () => void
+  onOpenEvidence: (page: number) => void
 }
 
 type DialogKind = 'accept' | 'correct' | 'dismiss' | null
@@ -127,7 +127,7 @@ export function AIRecommendationPanel({ field, insight, status, auditRecords, ca
         <details><summary><ShieldQuestion size={16} aria-hidden="true" /> What could be wrong?</summary><p>{insight.uncertainty} Either candidate could be incorrect, and the second page may not be a corrected statement.</p></details>
       </div>
 
-      <section className="ai-evidence" aria-labelledby="ai-evidence-title"><div><h3 id="ai-evidence-title">Supporting evidence</h3><p>References open the synchronized source panel for this field.</p></div><button type="button" onClick={onOpenEvidence}><ExternalLink size={16} aria-hidden="true" /><span>1099-INT · Page 1 · Box 1</span><strong>$1,248</strong></button><button type="button" onClick={onOpenEvidence}><ExternalLink size={16} aria-hidden="true" /><span>1099-INT · Page 2 · Summary</span><strong>$1,284</strong></button></section>
+      <section className="ai-evidence" aria-labelledby="ai-evidence-title"><div><h3 id="ai-evidence-title">Supporting evidence</h3><p>References open the synchronized source panel for this field.</p></div><button type="button" onClick={() => onOpenEvidence(1)}><ExternalLink size={16} aria-hidden="true" /><span>1099-INT · Page 1 · Box 1</span><strong>$1,248</strong></button><button type="button" onClick={() => onOpenEvidence(2)}><ExternalLink size={16} aria-hidden="true" /><span>1099-INT · Page 2 · Summary</span><strong>$1,284</strong></button></section>
 
       <div className="ai-value-impact"><Sparkles size={18} aria-hidden="true" /><div><strong>Value impact</strong><p>Accepting keeps taxable interest at {currency.format(currentDollars)}. Correcting changes a tax value and may change the simulated AGI.</p></div></div>
 

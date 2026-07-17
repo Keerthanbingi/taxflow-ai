@@ -123,6 +123,7 @@ export function ReturnReviewWorkspace() {
       : jordanReturnFields[0]?.id ?? '',
   )
   const [evidenceOpen, setEvidenceOpen] = useState(true)
+  const [evidencePage, setEvidencePage] = useState<number | undefined>()
   const previewState = searchParams.get('state')
 
   useEffect(() => {
@@ -143,6 +144,7 @@ export function ReturnReviewWorkspace() {
 
   const selectField = useCallback((fieldId: string) => {
     setSelectedFieldId(fieldId)
+    setEvidencePage(undefined)
     const nextParams = new URLSearchParams(searchParams)
     nextParams.set('field', fieldId)
     setSearchParams(nextParams, { replace: true })
@@ -261,6 +263,7 @@ export function ReturnReviewWorkspace() {
               fields={fields}
               onClose={() => setEvidenceOpen(false)}
               onSelectField={(fieldId) => selectField(fieldId)}
+              requestedPage={evidencePage}
             />
           )}
           {selectedMutableField && selectedInsight && (
@@ -273,7 +276,7 @@ export function ReturnReviewWorkspace() {
               onCommit={applyAIChange}
               onUndo={undoLastAIChange}
               onReopen={reopenInsight}
-              onOpenEvidence={() => setEvidenceOpen(true)}
+              onOpenEvidence={(page) => { setEvidencePage(page); setEvidenceOpen(true) }}
             />
           )}
         </>

@@ -35,6 +35,7 @@ interface TraceabilityPanelProps {
   fields: ReturnField[]
   onClose: () => void
   onSelectField: (fieldId: string) => void
+  requestedPage?: number
 }
 
 const currencyFormatter = new Intl.NumberFormat('en-US', {
@@ -65,7 +66,7 @@ function qualityLabel(confidence: number, status: TraceabilityLink['status']) {
   return 'High quality'
 }
 
-export function TraceabilityPanel({ field, fields, onClose, onSelectField }: TraceabilityPanelProps) {
+export function TraceabilityPanel({ field, fields, onClose, onSelectField, requestedPage }: TraceabilityPanelProps) {
   const fieldIndex = fields.findIndex((item) => item.id === field.id)
   const fieldTraces = jordanTraceabilityLinks.filter((trace) => field.traceabilityLinkIds.includes(trace.id))
   const sourceTraces = fieldTraces.filter((trace) => trace.sourceDocumentId && trace.sourceRegionId)
@@ -78,6 +79,12 @@ export function TraceabilityPanel({ field, fields, onClose, onSelectField }: Tra
     setPage(initialRegion?.page ?? 1)
     setZoom(100)
   }, [field.id, initialRegion?.page])
+
+  useEffect(() => {
+    if (requestedPage && initialDocument && requestedPage <= initialDocument.pageCount) {
+      setPage(requestedPage)
+    }
+  }, [initialDocument, requestedPage])
 
   const activeDocument = initialDocument
   const activeRegions = useMemo(() => sourceTraces

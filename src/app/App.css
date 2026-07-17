@@ -50,5 +50,7 @@
   .user-switcher__role { display: none; }
   .user-switcher { grid-template-columns: auto minmax(0, 1fr); }
   .user-switcher select { width: 9.5rem; }
+  .user-switcher select { min-height: 2.75rem; }
+  .global-search__submit { top: 0; right: 0; width: 2.75rem; height: 2.75rem; }
   .placeholder-summary { align-items: flex-start; flex-direction: column; }
 }

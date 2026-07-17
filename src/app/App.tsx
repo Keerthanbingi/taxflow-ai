@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
+import type { ReactNode } from 'react'
 import { AppShell } from './AppShell'
 import { RoleProvider } from './RoleProvider'
 import { useRole } from './role-context'
@@ -19,14 +20,19 @@ function HomeRedirect() {
   return <Navigate replace to={activeRole.kind === 'client' ? '/client/home' : '/cpa/dashboard'} />
 }
 
+function StaffRoute({ children }: { children: ReactNode }) {
+  const { activeRole } = useRole()
+  return activeRole.kind === 'client' ? <Navigate replace to="/client/home" /> : children
+}
+
 export default function App() {
   return (
     <RoleProvider>
       <ClientExperienceProvider><Routes>
         <Route element={<AppShell />}>
           <Route index element={<HomeRedirect />} />
-          <Route path="cpa/dashboard" element={<CpaDashboard />} />
-          <Route path="returns/:returnId" element={<ReturnReviewWorkspace />} />
+          <Route path="cpa/dashboard" element={<StaffRoute><CpaDashboard /></StaffRoute>} />
+          <Route path="returns/:returnId" element={<StaffRoute><ReturnReviewWorkspace /></StaffRoute>} />
           <Route path="returns/:returnId/issues/:issueId" element={<IssueWorkspace />} />
           <Route path="client/home" element={<ClientHome />} />
           <Route path="client/requests/:requestId" element={<ClientRequestPage />} />

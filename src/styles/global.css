@@ -48,6 +48,15 @@ p {
   text-wrap: pretty;
 }
 
+h1,
+h2,
+h3,
+h4,
+p,
+dd {
+  overflow-wrap: anywhere;
+}
+
 a {
   color: var(--color-interactive);
   text-decoration-thickness: 0.08em;
@@ -116,5 +125,22 @@ dialog {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+  }
+}
+
+@media (max-width: 48rem) {
+  .app-main a,
+  .inline-action,
+  summary,
+  .ui-button--small,
+  .ui-icon-button,
+  .return-filter,
+  .return-mode {
+    min-height: 2.75rem;
+  }
+
+  .app-main a {
+    display: inline-flex;
+    align-items: center;
   }
 }

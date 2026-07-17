@@ -25,7 +25,7 @@ export function ClientRequestPage() {
   const [success, setSuccess] = useState(alreadyComplete)
   const [simulateFailure, setSimulateFailure] = useState(false)
 
-  if (!request) return <EmptyState title="Request not found" description="This request is not part of Jordan Lee’s client workspace." action={<Link to="/client/home"><Button>Back to home</Button></Link>} />
+  if (!request) return <EmptyState headingLevel={1} title="Request not found" description="This request is not part of Jordan Lee’s client workspace." action={<Link to="/client/home"><Button>Back to home</Button></Link>} />
 
   const valid = isClarification ? answer.trim().length >= 3 : Boolean(file)
 
@@ -67,7 +67,7 @@ export function ClientRequestPage() {
 
           {processing && <div className="client-upload-progress" role="status"><div><span>{isClarification ? 'Submitting your answer…' : 'Adding your simulated file…'}</span><strong>{progress}%</strong></div><progress max="100" value={progress}>{progress}%</progress><small>Please keep this page open. No real file is being transferred.</small></div>}
           <label className="client-simulate-error"><input type="checkbox" checked={simulateFailure} onChange={(event) => setSimulateFailure(event.target.checked)} disabled={processing} /> Simulate the next submission failing</label>
-          <div className="client-request-submit"><p><LockKeyhole size={14} aria-hidden="true" /> This prototype does not read, upload, or store a real file.</p><Button type="submit" loading={processing} disabled={!valid || processing} leadingIcon={<UploadCloud size={17} aria-hidden="true" />}>{isClarification ? 'Submit answer' : 'Submit document'}</Button></div>
+          <div className="client-request-submit"><p id="client-submit-help"><LockKeyhole size={14} aria-hidden="true" /> {!valid ? (isClarification ? 'Enter a short answer before submitting.' : 'Choose a simulated file before submitting.') : 'This prototype does not read, upload, or store a real file.'}</p><Button type="submit" loading={processing} disabled={!valid || processing} aria-describedby="client-submit-help" leadingIcon={<UploadCloud size={17} aria-hidden="true" />}>{isClarification ? 'Submit answer' : 'Submit document'}</Button></div>
         </form>
 
         <aside className="client-request-help"><Card title="Why we’re asking"><p>{isClarification ? 'Two pages show different interest amounts. Your answer helps Maya choose the statement you actually received as current.' : 'Tax professionals normally keep support for charitable contributions before completing a return.'}</p></Card><details><summary><HelpCircle size={17} aria-hidden="true" /><strong>What if I don’t have this?</strong></summary><p>{isClarification ? 'Answer with what you know. Maya can follow up if the statement is still unclear.' : 'Return home and send Maya a secure message. Do not upload unrelated personal documents.'}</p></details></aside>

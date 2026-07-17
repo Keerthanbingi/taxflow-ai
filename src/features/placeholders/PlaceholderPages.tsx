@@ -1,7 +1,8 @@
-import { ArrowLeft, FileText, Home, Inbox } from 'lucide-react'
+import { ArrowLeft, FileText, Home, Inbox, MessageSquareText } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router-dom'
-import { jordanDocumentRequests, jordanIssues, jordanReturn, jordanSourceDocuments } from '../../data'
+import { jordanDocumentRequests, jordanMessages, jordanReturn, jordanReturnTimeline, jordanSourceDocuments } from '../../data'
 import { Badge, Button, Card, EmptyState } from '../../components/ui'
+import { ReturnStatusTimeline } from '../status/ReturnStatusTimeline'
 
 function Placeholder({ eyebrow, title, description, children }: { eyebrow: string; title: string; description: string; children?: React.ReactNode }) {
   return (
@@ -12,26 +13,22 @@ function Placeholder({ eyebrow, title, description, children }: { eyebrow: strin
   )
 }
 
-export function IssuePage() {
-  const { issueId } = useParams()
-  const issue = jordanIssues.find((item) => item.id === issueId)
-  return <Placeholder eyebrow="Issue placeholder" title={issue?.title ?? 'Return issue'} description={issue?.description ?? 'This issue route is ready for the future resolution workspace.'}><div className="placeholder-summary"><div><Badge tone={issue?.severity === 'blocking' ? 'danger' : 'warning'} dot>{issue?.status ?? 'Open'}</Badge><h2>Owner and next action</h2><p>{issue?.nextAction ?? 'Review the source evidence and assign an owner.'}</p></div><Link className="inline-action" to={`/returns/${jordanReturn.id}`}><ArrowLeft size={17} aria-hidden="true" /> Back to return</Link></div></Placeholder>
-}
-
 export function ClientHome() {
-  return <Placeholder eyebrow="Jordan Lee · Client home" title="Your 2025 return is moving forward" description="Only client-appropriate status and next actions appear in this mode."><div className="placeholder-summary"><div><Badge tone="info" dot>One item needs you</Badge><h2>Upload your charitable contribution receipt</h2><p>Your CPA needs this document before review can begin. Staff-only details remain private.</p></div><Link className="inline-action" to={`/client/requests/${jordanDocumentRequests[0]?.id ?? 'request-charity-receipt'}`}>View request <Inbox size={17} aria-hidden="true" /></Link></div></Placeholder>
+  const interestRequest = jordanDocumentRequests.find((request) => request.id === 'request-interest-clarification')
+  const clientMessages = jordanMessages.filter((message) => message.visibility === 'clientVisible')
+  return <div className="placeholder-page client-home"><p className="eyebrow">Jordan Lee · Client home</p><h1>Your 2025 return needs one quick answer</h1><p className="placeholder-page__intro">Only information relevant to you appears here. Internal firm notes and operational tax detail are excluded.</p><Card><div className="placeholder-summary"><div><Badge tone="warning" dot>Waiting for you</Badge><h2>Confirm which bank statement is current</h2><p>Maya found two possible interest amounts. Tell her whether First Community Bank sent a corrected statement.</p></div><Link className="inline-action" to={`/client/requests/${interestRequest?.id ?? 'request-interest-clarification'}?from=home&field=field-interest`}>Answer request <Inbox size={17} aria-hidden="true" /></Link></div></Card><Card><div className="placeholder-summary"><div><Badge tone="info" dot>{clientMessages.length} client-visible messages</Badge><h2>Your conversation with Northstar</h2><p>Messages shown here are safe for your client workspace. Firm-only notes are never included.</p></div><Link className="inline-action" to={`/returns/${jordanReturn.id}/issues/issue-interest-conflict?field=field-interest`}><MessageSquareText size={17} aria-hidden="true" /> View conversation</Link></div></Card><ReturnStatusTimeline stages={jordanReturnTimeline} audience="client" /></div>
 }
 
 export function RequestPage() {
   const { requestId } = useParams()
   const request = jordanDocumentRequests.find((item) => item.id === requestId)
-  return <Placeholder eyebrow="Client request placeholder" title={request?.title ?? 'Document request'} description={request?.description ?? 'This request is simulated and does not upload real tax documents.'}><div className="placeholder-summary"><div><Badge tone="warning" dot>{request?.status ?? 'Sent'}</Badge><h2>Client action required</h2><p>Due {request?.dueDate ?? 'soon'} · Upload behavior will be simulated in a later task.</p></div><Button disabled>Upload unavailable in this task</Button></div></Placeholder>
+  return <Placeholder eyebrow="Client request" title={request?.title ?? 'Document request'} description={request?.description ?? 'This request is simulated and does not upload real tax documents.'}><div className="placeholder-summary"><div><Badge tone="warning" dot>{request?.status ?? 'Sent'}</Badge><h2>What happens next</h2><p>Due {request?.dueDate ?? 'soon'} · Your response would return this item to Maya for review. No real upload occurs.</p></div><Link className="inline-action" to={`/returns/${jordanReturn.id}/issues/${request?.linkedIssueId ?? 'issue-interest-conflict'}?field=field-interest`}><ArrowLeft size={17} aria-hidden="true" /> Back to conversation</Link></div></Placeholder>
 }
 
 export function DocumentPage() {
   const { documentId } = useParams()
   const document = jordanSourceDocuments.find((item) => item.id === documentId)
-  return <Placeholder eyebrow="Source document placeholder" title={document?.name ?? 'Source document'} description={document ? `${document.issuer} · ${document.taxYear} · ${document.pageCount} page${document.pageCount === 1 ? '' : 's'}` : 'This deep link is stable even when a document is not in the sample fixture.'}><div className="placeholder-summary"><div><Badge tone="success" dot>{document?.processingState ?? 'Route available'}</Badge><h2>Traceability preview</h2><p>Document regions and linked return values will be shown in a later task.</p></div><FileText size={34} aria-hidden="true" /></div></Placeholder>
+  return <Placeholder eyebrow="Source document" title={document?.name ?? 'Source document'} description={document ? `${document.issuer} · ${document.taxYear} · ${document.pageCount} page${document.pageCount === 1 ? '' : 's'}` : 'This deep link is stable even when a document is not in the sample fixture.'}><div className="placeholder-summary"><div><Badge tone={document?.processingState === 'needsReview' ? 'warning' : 'success'} dot>{document?.processingState ?? 'Route available'}</Badge><h2>Connected return context</h2><p>This fictional document supports Jordan Lee’s 2025 return. Return to the taxable-interest field without losing selection.</p></div><Link className="inline-action" to={`/returns/${jordanReturn.id}?field=field-interest`}><FileText size={17} aria-hidden="true" /> Return to Review</Link></div></Placeholder>
 }
 
 export function NotFoundPage() {

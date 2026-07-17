@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, CalendarClock, RotateCcw, Sparkles, TriangleAlert, UserCheck } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { jordanReturn, mockReturnPortfolio, users } from '../../data'
+import { jordanReturn, jordanReturnTimeline, mockReturnPortfolio, users } from '../../data'
 import type { GeneratedReturnRecord } from '../../data'
 import type { ReturnStatus, Urgency } from '../../types'
 import { calculatePriority } from '../../utils'
 import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, SearchInput, SelectField } from '../../components/ui'
+import { ReturnStatusTimeline } from '../status/ReturnStatusTimeline'
 import './dashboard.css'
 
 type SortKey = 'priority' | 'dueDate' | 'client' | 'activity'
@@ -135,9 +136,10 @@ export function CpaDashboard() {
       </section>
 
       <section className="demo-return" aria-labelledby="demo-return-title">
-        <div><Badge tone="ai" dot>Featured demonstration return</Badge><h2 id="demo-return-title">Jordan Lee · 2025 Individual Return</h2><p>Client responded; verify conflicting interest income and resolve the missing receipt before review.</p></div>
-        <div className="demo-return__action"><span>Priority {jordanRecord.priority.score}/100</span><Link className="inline-action" to={`/returns/${jordanReturn.id}`}>Open Jordan’s return <ArrowRight size={17} aria-hidden="true" /></Link></div>
+        <div><Badge tone="ai" dot>Featured demonstration return</Badge><h2 id="demo-return-title">Jordan Lee · 2025 Individual Return</h2><p>Blocked on Jordan’s bank-statement clarification. Jordan acts next; Maya reviews the response afterward.</p></div>
+        <div className="demo-return__action"><span>Priority {jordanRecord.priority.score}/100</span><Link className="inline-action" to={`/returns/${jordanReturn.id}/issues/issue-interest-conflict?field=field-interest`}>Open blocking issue <ArrowRight size={17} aria-hidden="true" /></Link></div>
       </section>
+      <ReturnStatusTimeline stages={jordanReturnTimeline} audience="staff" compact />
 
       <Card className="queue-card">
         <div className="queue-header"><div><p className="eyebrow">Recommended sequence</p><h2>Work Next</h2><p>{filtered.length} matching returns from {portfolio.length} simulated records.</p></div><Button variant="ghost" size="small" leadingIcon={<RotateCcw size={16} aria-hidden="true" />} onClick={resetFilters} disabled={!hasFilters && sort === 'priority'}>Reset filters</Button></div>

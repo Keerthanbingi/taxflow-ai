@@ -230,6 +230,41 @@ export interface TaxIssue {
   linkedDocumentIds: EntityId[]
   nextAction: string
   nextActionOwnerId?: EntityId
+  dueDate?: ISODate
+  linkedAIInsightIds?: EntityId[]
+  linkedRequestIds?: EntityId[]
+}
+
+export type ReturnTimelineStageId =
+  | 'gettingStarted'
+  | 'documentsRequested'
+  | 'documentsReceived'
+  | 'informationExtracted'
+  | 'preparerReview'
+  | 'waitingForClientClarification'
+  | 'reviewerApproval'
+  | 'readyToFile'
+  | 'filed'
+
+export interface ReturnTimelineStage {
+  id: ReturnTimelineStageId
+  returnId: EntityId
+  label: string
+  state: 'complete' | 'current' | 'upcoming' | 'blocked'
+  happened: string
+  happening: string
+  next: string
+  nextActionOwnerId?: EntityId
+  blocked: boolean
+  blocker?: string
+  resolution?: string
+  clientCopy: {
+    happened: string
+    happening: string
+    next: string
+    blocker?: string
+    resolution?: string
+  }
 }
 
 export interface Message {

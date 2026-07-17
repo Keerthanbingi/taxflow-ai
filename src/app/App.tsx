@@ -7,10 +7,10 @@ import { ReturnReviewWorkspace } from '../features/return-review/ReturnReviewWor
 import {
   ClientHome,
   DocumentPage,
-  IssuePage,
   NotFoundPage,
   RequestPage,
 } from '../features/placeholders/PlaceholderPages'
+import { IssueWorkspace } from '../features/collaboration/IssueWorkspace'
 import './App.css'
 
 function HomeRedirect() {
@@ -26,7 +26,7 @@ export default function App() {
           <Route index element={<HomeRedirect />} />
           <Route path="cpa/dashboard" element={<CpaDashboard />} />
           <Route path="returns/:returnId" element={<ReturnReviewWorkspace />} />
-          <Route path="returns/:returnId/issues/:issueId" element={<IssuePage />} />
+          <Route path="returns/:returnId/issues/:issueId" element={<IssueWorkspace />} />
           <Route path="client/home" element={<ClientHome />} />
           <Route path="client/requests/:requestId" element={<RequestPage />} />
           <Route path="documents/:documentId" element={<DocumentPage />} />

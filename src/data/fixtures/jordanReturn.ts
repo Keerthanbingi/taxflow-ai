@@ -43,7 +43,7 @@ export const jordanReturn: TaxReturn = {
   documentIds: ['doc-w2-acme', 'doc-1099int-first-community', 'doc-1098-horizon'],
   taskIds: ['task-review-interest', 'task-request-receipt', 'task-review-agi'],
   issueIds: ['issue-interest-conflict', 'issue-missing-receipt'],
-  requestIds: ['request-charity-receipt'],
+  requestIds: ['request-charity-receipt', 'request-interest-clarification'],
   statusEventIds: ['status-created', 'status-documents-received', 'status-preparation'],
   aiInsightIds: ['insight-interest-conflict', 'insight-agi-review'],
   auditEventIds: [
@@ -470,8 +470,11 @@ export const jordanIssues: TaxIssue[] = [
     ownerId: users.maya.id,
     linkedFieldIds: ['field-interest', 'field-agi'],
     linkedDocumentIds: ['doc-1099int-first-community'],
-    nextAction: 'Compare the source regions and confirm the correct amount.',
-    nextActionOwnerId: users.maya.id,
+    nextAction: 'Jordan confirms whether page 2 is a corrected statement; Maya then verifies the supported amount.',
+    nextActionOwnerId: users.jordan.id,
+    dueDate: '2026-03-13',
+    linkedAIInsightIds: ['insight-interest-conflict'],
+    linkedRequestIds: ['request-interest-clarification'],
   },
   {
     id: 'issue-missing-receipt',
@@ -489,6 +492,16 @@ export const jordanIssues: TaxIssue[] = [
 ]
 
 export const jordanMessages: Message[] = [
+  {
+    id: 'message-client-interest-question',
+    returnId: RETURN_ID,
+    authorId: users.maya.id,
+    recipientIds: [users.jordan.id],
+    body: 'Hi Jordan — your bank statement shows two possible interest amounts. Can you confirm whether First Community Bank sent a corrected statement?',
+    visibility: 'clientVisible',
+    createdAt: '2026-03-10T15:20:00Z',
+    linkedEntityIds: ['issue-interest-conflict', 'field-interest', 'doc-1099int-first-community', 'request-interest-clarification'],
+  },
   {
     id: 'message-client-receipt-request',
     returnId: RETURN_ID,
@@ -522,6 +535,19 @@ export const jordanMessages: Message[] = [
 ]
 
 export const jordanDocumentRequests: DocumentRequest[] = [
+  {
+    id: 'request-interest-clarification',
+    returnId: RETURN_ID,
+    title: 'Confirm your First Community Bank statement',
+    description: 'Tell us whether page 2 is a corrected statement, and provide the corrected copy if one was issued.',
+    status: 'sent',
+    requestedById: users.maya.id,
+    assignedToId: users.jordan.id,
+    dueDate: '2026-03-13',
+    requestedDocumentKind: '1099INT',
+    linkedIssueId: 'issue-interest-conflict',
+    clientVisible: true,
+  },
   {
     id: 'request-charity-receipt',
     returnId: RETURN_ID,

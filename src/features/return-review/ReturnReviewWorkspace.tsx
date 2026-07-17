@@ -17,6 +17,7 @@ import {
   jordanReturn,
   jordanReturnFields,
   jordanReturnSections,
+  jordanReturnTimeline,
   jordanTraceabilityLinks,
   users,
 } from '../../data'
@@ -34,6 +35,7 @@ import './return-review.css'
 import { TraceabilityPanel } from './TraceabilityPanel'
 import { AIRecommendationPanel } from './AIRecommendationPanel'
 import type { AIChangeRequest, AIUndoSnapshot, SessionAuditRecord } from './aiSimulation'
+import { ReturnStatusTimeline } from '../status/ReturnStatusTimeline'
 
 type ReviewFilter =
   | 'all'
@@ -212,6 +214,7 @@ export function ReturnReviewWorkspace() {
     <div className="return-review-page">
       <Link className="return-back-link" to="/cpa/dashboard"><ArrowLeft size={16} aria-hidden="true" /> Back to Work Queue</Link>
       <ReturnHeader />
+      <ReturnStatusTimeline stages={jordanReturnTimeline} audience="staff" compact />
 
       <div className="return-view-controls" aria-label="Return display mode">
         <button className={viewMode === 'summary' ? 'return-mode return-mode--active' : 'return-mode'} type="button" aria-pressed={viewMode === 'summary'} onClick={() => setViewMode('summary')}>Summary</button>
@@ -333,7 +336,7 @@ function SelectedFieldPanel({ field, evidenceOpen, onToggleEvidence }: { field: 
       <div className="field-rule"><LockKeyhole size={17} aria-hidden="true" /><div><strong>Field behavior</strong><p>{affordanceExplanation(field)}</p></div></div>
       <section className="evidence-launcher"><div className="evidence-launcher__heading"><span className="review-placeholder__icon" aria-hidden="true"><FileSearch /></span><div><h3>Source evidence</h3><p>{region ? `${region.label} · Page ${region.page}` : field.evidenceState === 'missingSource' ? 'No supporting source is linked.' : 'Multiple inputs support this value.'}</p></div></div>{confidence !== null && <span>{Math.round(confidence * 100)}% confidence · {confidence < 0.7 ? 'Human review required' : 'Source appears reliable'}</span>}<Button variant="secondary" size="small" onClick={onToggleEvidence}>{evidenceOpen ? 'Close evidence' : 'Open evidence'}</Button></section>
       <PlaceholderPanel icon={<Bot />} title="AI recommendation" tone="ai"><p>{field.affordance === 'aiGenerated' ? 'Compare both candidate values before approving this extraction.' : 'No active AI recommendation for this field.'}</p><span>Detailed evidence and actions arrive in the traceability task.</span></PlaceholderPanel>
-      <PlaceholderPanel icon={<MessageSquareText />} title="Contextual communication" tone="communication"><p>Messages and internal notes linked to this field will appear here.</p><span>Communication controls are intentionally not active yet.</span></PlaceholderPanel>
+      <section className="review-placeholder review-placeholder--communication"><div className="review-placeholder__icon" aria-hidden="true"><MessageSquareText /></div><div><h3>Contextual communication</h3><p>One blocking issue connects this field, its source document, the AI recommendation, and Jordan’s clarification request.</p><Link className="inline-action" to={`/returns/${jordanReturn.id}/issues/issue-interest-conflict?field=${field.id}`}>Open issue and messages <ChevronRight size={15} aria-hidden="true" /></Link></div></section>
     </aside>
   )
 }

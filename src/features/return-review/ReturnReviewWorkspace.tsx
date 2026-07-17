@@ -13,13 +13,14 @@ import {
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import {
   jordanDocumentRegions,
+  jordanAIInsights,
   jordanReturn,
   jordanReturnFields,
   jordanReturnSections,
   jordanTraceabilityLinks,
   users,
 } from '../../data'
-import type { ReturnField, ReturnSection } from '../../types'
+import type { AIInsight, ReturnField, ReturnSection } from '../../types'
 import {
   Badge,
   Button,
@@ -31,6 +32,8 @@ import {
 } from '../../components/ui'
 import './return-review.css'
 import { TraceabilityPanel } from './TraceabilityPanel'
+import { AIRecommendationPanel } from './AIRecommendationPanel'
+import type { AIChangeRequest, AIUndoSnapshot, SessionAuditRecord } from './aiSimulation'
 
 type ReviewFilter =
   | 'all'
@@ -107,6 +110,10 @@ export function ReturnReviewWorkspace() {
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<ReviewFilter>('all')
   const [sectionId, setSectionId] = useState<string>('all')
+  const [fields, setFields] = useState<ReturnField[]>(() => jordanReturnFields.map((field) => ({ ...field })))
+  const [insightStatuses, setInsightStatuses] = useState<Record<string, AIInsight['status']>>(() => Object.fromEntries(jordanAIInsights.map((insight) => [insight.id, insight.status])))
+  const [sessionAudits, setSessionAudits] = useState<SessionAuditRecord[]>([])
+  const [lastUndo, setLastUndo] = useState<AIUndoSnapshot | null>(null)
   const initialFieldId = searchParams.get('field')
   const [selectedFieldId, setSelectedFieldId] = useState(
     jordanReturnFields.some((field) => field.id === initialFieldId)
@@ -125,12 +132,12 @@ export function ReturnReviewWorkspace() {
   const visibleFields = useMemo(() => {
     if (previewState === 'empty-section') return []
     const query = search.trim().toLowerCase()
-    return jordanReturnFields.filter((field) => {
+    return fields.filter((field) => {
       const inSection = sectionId === 'all' || field.sectionId === sectionId
       const matchesSearch = !query || `${field.label} ${field.formReference} ${displayValue(field)}`.toLowerCase().includes(query)
       return inSection && matchesSearch && matchesFilter(field, filter)
     })
-  }, [filter, previewState, search, sectionId])
+  }, [fields, filter, previewState, search, sectionId])
 
   const selectField = useCallback((fieldId: string) => {
     setSelectedFieldId(fieldId)
@@ -160,7 +167,46 @@ export function ReturnReviewWorkspace() {
     return <div className="return-state"><LoadingState label="Loading Jordan Lee’s return workspace…" /></div>
   }
 
-  const selectedField = jordanReturnFields.find((field) => field.id === selectedFieldId) ?? visibleFields[0]
+  const selectedMutableField = fields.find((field) => field.id === selectedFieldId) ?? visibleFields[0]
+  const selectedInsight = jordanAIInsights.find((insight) => insight.subjectType === 'field' && insight.subjectId === selectedMutableField?.id)
+
+  function addSessionAudit(record: Omit<SessionAuditRecord, 'id' | 'occurredAt' | 'actorName'>) {
+    setSessionAudits((current) => [{ ...record, id: `session-audit-${current.length + 1}`, occurredAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), actorName: users.maya.name }, ...current])
+  }
+
+  function applyAIChange(request: AIChangeRequest) {
+    const currentField = fields.find((field) => field.id === request.fieldId)
+    const insightStatus = insightStatuses[request.insightId] ?? 'pending'
+    if (!currentField) return
+    setLastUndo({ fieldId: currentField.id, value: currentField.value, affordance: currentField.affordance, insightId: request.insightId, insightStatus, actionLabel: request.action })
+    if (request.action === 'accept') {
+      setFields((current) => current.map((field) => field.id === request.fieldId ? { ...field, affordance: 'verified' } : field))
+      setInsightStatuses((current) => ({ ...current, [request.insightId]: 'accepted' }))
+      addSessionAudit({ action: 'accepted', insightId: request.insightId, fieldId: request.fieldId, detail: `Accepted ${displayValue(currentField)} and marked ${currentField.label} verified.` })
+    } else if (request.action === 'correct' && request.replacementValue !== undefined) {
+      setFields((current) => current.map((field) => field.id === request.fieldId ? { ...field, value: request.replacementValue ?? field.value, affordance: 'approvalRequired' } : field))
+      setInsightStatuses((current) => ({ ...current, [request.insightId]: 'edited' }))
+      addSessionAudit({ action: 'corrected', insightId: request.insightId, fieldId: request.fieldId, detail: `Changed ${currentField.label} from ${displayValue(currentField)} to ${formatCurrency.format(request.replacementValue / 100)}; reviewer approval required.`, reason: request.reason })
+    } else if (request.action === 'dismiss') {
+      setInsightStatuses((current) => ({ ...current, [request.insightId]: 'rejected' }))
+      addSessionAudit({ action: 'dismissed', insightId: request.insightId, fieldId: request.fieldId, detail: `Dismissed the recommendation for ${currentField.label}; no tax value changed.`, reason: request.reason, canReopen: true })
+    }
+  }
+
+  function undoLastAIChange() {
+    if (!lastUndo) return
+    setFields((current) => current.map((field) => field.id === lastUndo.fieldId ? { ...field, value: lastUndo.value, affordance: lastUndo.affordance } : field))
+    setInsightStatuses((current) => ({ ...current, [lastUndo.insightId]: lastUndo.insightStatus }))
+    addSessionAudit({ action: 'undone', insightId: lastUndo.insightId, fieldId: lastUndo.fieldId, detail: `Undid the most recent ${lastUndo.actionLabel} action and restored the previous field state.` })
+    setLastUndo(null)
+  }
+
+  function reopenInsight(insightId: string) {
+    const insight = jordanAIInsights.find((item) => item.id === insightId)
+    if (!insight) return
+    setInsightStatuses((current) => ({ ...current, [insightId]: 'pending' }))
+    addSessionAudit({ action: 'reopened', insightId, fieldId: insight.subjectId, detail: 'Reopened the dismissed recommendation for human review.' })
+  }
 
   return (
     <div className="return-review-page">
@@ -173,7 +219,7 @@ export function ReturnReviewWorkspace() {
       </div>
 
       {viewMode === 'summary' ? (
-        <ReturnSummary onOpenSection={(id) => { setSectionId(id); setViewMode('detail') }} />
+        <ReturnSummary fields={fields} onOpenSection={(id) => { setSectionId(id); setViewMode('detail') }} />
       ) : (
         <>
           <section className="return-toolbar" aria-label="Return field controls">
@@ -186,7 +232,7 @@ export function ReturnReviewWorkspace() {
           </section>
 
           <nav className="return-section-nav" aria-label="Return sections">
-            <button type="button" className={sectionId === 'all' ? 'return-section-link return-section-link--active' : 'return-section-link'} aria-current={sectionId === 'all' ? 'page' : undefined} onClick={() => setSectionId('all')}><span>All sections</span><strong>{jordanReturnFields.length}</strong></button>
+            <button type="button" className={sectionId === 'all' ? 'return-section-link return-section-link--active' : 'return-section-link'} aria-current={sectionId === 'all' ? 'page' : undefined} onClick={() => setSectionId('all')}><span>All sections</span><strong>{fields.length}</strong></button>
             {jordanReturnSections.map((section) => (
               <button key={section.id} type="button" className={sectionId === section.id ? 'return-section-link return-section-link--active' : 'return-section-link'} aria-current={sectionId === section.id ? 'page' : undefined} onClick={() => setSectionId(section.id)}><span>{section.title}</span><strong>{section.fieldIds.length}</strong></button>
             ))}
@@ -200,18 +246,31 @@ export function ReturnReviewWorkspace() {
                 {jordanReturnSections.map((section) => {
                   const fields = visibleFields.filter((field) => field.sectionId === section.id)
                   if (!fields.length) return null
-                  return <FieldGroup key={section.id} section={section} fields={fields} selectedFieldId={selectedField?.id} onSelect={(fieldId) => { selectField(fieldId); setEvidenceOpen(true) }} />
+                  return <FieldGroup key={section.id} section={section} fields={fields} selectedFieldId={selectedMutableField?.id} onSelect={(fieldId) => { selectField(fieldId); setEvidenceOpen(true) }} />
                 })}
               </section>
-              {selectedField && <SelectedFieldPanel field={selectedField} evidenceOpen={evidenceOpen} onToggleEvidence={() => setEvidenceOpen((open) => !open)} />}
+              {selectedMutableField && <SelectedFieldPanel field={selectedMutableField} evidenceOpen={evidenceOpen} onToggleEvidence={() => setEvidenceOpen((open) => !open)} />}
             </div>
           )}
-          {selectedField && evidenceOpen && (
+          {selectedMutableField && evidenceOpen && (
             <TraceabilityPanel
-              field={selectedField}
-              fields={jordanReturnFields}
+              field={selectedMutableField}
+              fields={fields}
               onClose={() => setEvidenceOpen(false)}
               onSelectField={(fieldId) => selectField(fieldId)}
+            />
+          )}
+          {selectedMutableField && selectedInsight && (
+            <AIRecommendationPanel
+              field={selectedMutableField}
+              insight={selectedInsight}
+              status={insightStatuses[selectedInsight.id] ?? selectedInsight.status}
+              auditRecords={sessionAudits}
+              canUndo={Boolean(lastUndo)}
+              onCommit={applyAIChange}
+              onUndo={undoLastAIChange}
+              onReopen={reopenInsight}
+              onOpenEvidence={() => setEvidenceOpen(true)}
             />
           )}
         </>
@@ -234,15 +293,15 @@ function ReturnHeader() {
   )
 }
 
-function ReturnSummary({ onOpenSection }: { onOpenSection: (id: string) => void }) {
+function ReturnSummary({ fields, onOpenSection }: { fields: ReturnField[]; onOpenSection: (id: string) => void }) {
   return (
     <section className="return-summary" aria-labelledby="summary-heading">
       <div><p className="eyebrow">Review overview</p><h2 id="summary-heading">Three sections, two blocking evidence issues</h2><p>Start with Income to resolve the conflicting interest candidates, then return to the calculated summary.</p></div>
       <div className="return-summary-grid">
         {jordanReturnSections.map((section) => {
-          const fields = jordanReturnFields.filter((field) => field.sectionId === section.id)
-          const needsReview = fields.filter((field) => matchesFilter(field, 'needsReview')).length
-          return <Card key={section.id} title={section.title} description={section.formReference} action={<Badge tone={section.status === 'needsReview' ? 'warning' : 'info'} dot>{section.status === 'needsReview' ? 'Needs review' : 'In progress'}</Badge>}><div className="summary-section-body"><dl><div><dt>Fields</dt><dd>{fields.length}</dd></div><div><dt>Need attention</dt><dd>{needsReview}</dd></div></dl><Button variant="secondary" size="small" onClick={() => onOpenSection(section.id)}>Review section <ChevronRight size={15} aria-hidden="true" /></Button></div></Card>
+          const sectionFields = fields.filter((field) => field.sectionId === section.id)
+          const needsReview = sectionFields.filter((field) => matchesFilter(field, 'needsReview')).length
+          return <Card key={section.id} title={section.title} description={section.formReference} action={<Badge tone={section.status === 'needsReview' ? 'warning' : 'info'} dot>{section.status === 'needsReview' ? 'Needs review' : 'In progress'}</Badge>}><div className="summary-section-body"><dl><div><dt>Fields</dt><dd>{sectionFields.length}</dd></div><div><dt>Need attention</dt><dd>{needsReview}</dd></div></dl><Button variant="secondary" size="small" onClick={() => onOpenSection(section.id)}>Review section <ChevronRight size={15} aria-hidden="true" /></Button></div></Card>
         })}
       </div>
     </section>

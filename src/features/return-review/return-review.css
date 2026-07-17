@@ -155,6 +155,46 @@
 .return-state { min-height: 26rem; display: grid; place-items: center; }
 .return-state .ui-feedback, .return-state .ui-loading-state { width: min(100%, 42rem); }
 .return-empty-card .ui-feedback { min-height: 18rem; }
+.ai-recommendation { display: grid; gap: var(--space-5); padding: var(--space-5); border: 1px solid var(--color-ai-border); border-radius: var(--radius-lg); background: var(--color-ai-surface); box-shadow: var(--shadow-sm); scroll-margin-top: 6rem; }
+.ai-recommendation__header, .ai-recommendation__identity, .ai-recommendation__actions, .ai-history__header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); }
+.ai-recommendation__identity > svg { flex: none; margin-top: .15rem; color: var(--color-ai); }
+.ai-recommendation__identity h2 { margin: var(--space-1) 0; font-size: var(--font-size-xl); }
+.ai-recommendation__identity p:last-child { color: var(--color-text-muted); font-size: var(--font-size-xs); }
+.ai-recommendation__status { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
+.ai-recommendation__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.ai-recommendation__grid article, .ai-value-impact, .ai-evidence, .ai-history { padding: var(--space-4); border: 1px solid rgb(106 79 145 / 18%); border-radius: var(--radius-md); background: var(--color-surface); }
+.ai-recommendation__grid h3, .ai-evidence h3, .ai-history h3 { margin-bottom: var(--space-2); color: var(--color-text-strong); font-size: var(--font-size-sm); }
+.ai-recommendation__grid p, .ai-evidence p, .ai-value-impact p, .ai-history p { color: var(--color-text); font-size: var(--font-size-sm); }
+.ai-disclosures { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.ai-disclosures details { padding: var(--space-3) var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
+.ai-disclosures summary { cursor: pointer; color: var(--color-text-strong); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
+.ai-disclosures p { margin-top: var(--space-2); color: var(--color-text); font-size: var(--font-size-xs); }
+.ai-evidence { display: grid; gap: var(--space-3); }
+.ai-evidence__links { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.ai-value-impact { display: flex; align-items: flex-start; gap: var(--space-3); }
+.ai-value-impact > svg { flex: none; color: var(--color-warning); }
+.ai-value-impact strong { display: block; margin-bottom: var(--space-1); color: var(--color-text-strong); font-size: var(--font-size-sm); }
+.ai-recommendation__actions { align-items: center; }
+.ai-recommendation__actions > div { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.ai-success { padding: var(--space-3) var(--space-4); display: flex; align-items: center; gap: var(--space-2); border: 1px solid var(--color-success-border); border-radius: var(--radius-md); color: var(--color-success); background: var(--color-success-surface); font-size: var(--font-size-sm); }
+.ai-history { display: grid; gap: var(--space-3); }
+.ai-history ol { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.ai-history li { padding-top: var(--space-3); display: grid; grid-template-columns: 1fr auto; gap: var(--space-1) var(--space-4); border-top: 1px solid var(--color-border-subtle); }
+.ai-history li > span { color: var(--color-text-muted); font-size: var(--font-size-xs); }
+.ai-history li > p { grid-column: 1 / -1; }
+.ai-confirmation, .ai-correction-form { display: grid; gap: var(--space-4); }
+.ai-confirmation__summary, .ai-effect-preview, .material-confirmation { padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-inset); }
+.ai-confirmation__summary strong, .ai-effect-preview strong { display: block; margin-bottom: var(--space-1); color: var(--color-text-strong); }
+.ai-confirmation__summary p, .ai-effect-preview p { color: var(--color-text); font-size: var(--font-size-sm); }
+.ai-correction-form label, .ai-dismiss-reason { display: grid; gap: var(--space-2); color: var(--color-text-strong); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
+.ai-correction-form input, .ai-correction-form textarea, .ai-dismiss-reason textarea { width: 100%; padding: .7rem .8rem; border: 1px solid var(--color-border-strong); border-radius: var(--radius-md); color: var(--color-text-strong); background: var(--color-surface); font: inherit; }
+.ai-correction-form textarea, .ai-dismiss-reason textarea { min-height: 6rem; resize: vertical; }
+.ai-correction-form input:focus-visible, .ai-correction-form textarea:focus-visible, .ai-dismiss-reason textarea:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring-color); outline-offset: var(--focus-ring-offset); }
+.currency-input { position: relative; }
+.currency-input > span { position: absolute; left: .8rem; top: 50%; transform: translateY(-50%); color: var(--color-text-muted); }
+.currency-input input { padding-left: 1.7rem; }
+.material-confirmation { display: flex; align-items: flex-start; gap: var(--space-3); color: var(--color-text); font-size: var(--font-size-sm); font-weight: var(--font-weight-regular); }
+.material-confirmation input { width: auto; margin-top: .2rem; accent-color: var(--color-brand-600); }
 
 @media (max-width: 78rem) {
   .return-header { grid-template-columns: minmax(14rem, .8fr) minmax(20rem, 1.2fr); }
@@ -176,6 +216,7 @@
   .traceability-panel__controls .ui-icon-button { margin-left: auto; }
   .trace-path { grid-template-columns: 1fr; }
   .trace-path > svg { transform: rotate(90deg); justify-self: center; }
+  .ai-recommendation__grid, .ai-disclosures { grid-template-columns: 1fr; }
 }
 @media (max-width: 48rem) {
   .return-header { grid-template-columns: 1fr; padding: var(--space-5); }
@@ -185,4 +226,7 @@
   .return-field-row__value { grid-column: 1; }
   .return-field-row__states { grid-column: 1 / -1; }
   .return-field-row > svg { grid-column: 2; grid-row: 1; }
+  .ai-recommendation__header, .ai-recommendation__actions, .ai-history__header { align-items: stretch; flex-direction: column; }
+  .ai-recommendation__status { justify-content: flex-start; }
+  .ai-recommendation__actions > div { width: 100%; }
 }

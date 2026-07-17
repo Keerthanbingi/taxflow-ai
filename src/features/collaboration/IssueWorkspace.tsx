@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { AlertTriangle, ArrowLeft, Bot, CalendarDays, Check, FileQuestion, FileText, Link2, LockKeyhole, MessageSquare, RotateCcw, Send } from 'lucide-react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { jordanAIInsights, jordanDocumentRequests, jordanIssues, jordanMessages, jordanReturn, jordanReturnFields, jordanReturnTimeline, jordanSourceDocuments, users } from '../../data'
@@ -7,6 +7,7 @@ import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, SelectField 
 import { useRole } from '../../app/role-context'
 import { ReturnStatusTimeline } from '../status/ReturnStatusTimeline'
 import { runMockCollaborationAction } from './mockCollaboration'
+import { getVisibleMessages } from './collaborationModel'
 import './collaboration.css'
 
 type ComposerMode = 'clientVisible' | 'internal'
@@ -37,7 +38,7 @@ export function IssueWorkspace() {
   const linkedField = jordanReturnFields.find((field) => fixtureIssue?.linkedFieldIds.includes(field.id))
   const linkedDocument = jordanSourceDocuments.find((document) => fixtureIssue?.linkedDocumentIds.includes(document.id))
   const linkedInsight = jordanAIInsights.find((insight) => fixtureIssue?.linkedAIInsightIds?.includes(insight.id))
-  const visibleMessages = useMemo(() => isClient ? messages.filter((message) => message.visibility === 'clientVisible') : messages, [isClient, messages])
+  const visibleMessages = getVisibleMessages(messages, isClient)
   const returnFieldId = params.get('field') ?? linkedField?.id ?? 'field-interest'
   const returnUrl = `/returns/${jordanReturn.id}?field=${encodeURIComponent(returnFieldId)}`
 

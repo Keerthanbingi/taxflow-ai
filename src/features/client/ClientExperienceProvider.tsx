@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { jordanReturnTimeline } from '../../data'
 import { ClientExperienceContext, type ClientExperienceState } from './client-context'
+import { completeClientRequestState } from './clientExperienceModel'
 
 const STORAGE_KEY = 'taxflow.client-experience'
 const initialState: ClientExperienceState = { interestClarification: 'outstanding', charityReceipt: 'outstanding', completedActions: [{ id: 'documents-shared', label: 'Shared initial tax documents', completedAt: 'Feb 11' }] }
@@ -34,7 +35,7 @@ export function ClientExperienceProvider({ children }: { children: ReactNode }) 
   }), [onboardingComplete])
 
   function completeRequest(kind: 'interestClarification' | 'charityReceipt', label: string) {
-    setState((current) => current[kind] === 'complete' ? current : { ...current, [kind]: 'complete', completedActions: [{ id: `${kind}-${Date.now()}`, label, completedAt: 'Just now' }, ...current.completedActions] })
+    setState((current) => completeClientRequestState(current, kind, label, { id: `${kind}-${Date.now()}`, completedAt: 'Just now' }))
   }
 
   function resetDemo() {

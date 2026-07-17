@@ -29,6 +29,7 @@ import type {
   TraceabilityLink,
 } from '../../types'
 import { Badge, Button, IconButton } from '../../components/ui'
+import { getTraceabilityForField } from './reviewModel'
 
 interface TraceabilityPanelProps {
   field: ReturnField
@@ -68,10 +69,11 @@ function qualityLabel(confidence: number, status: TraceabilityLink['status']) {
 
 export function TraceabilityPanel({ field, fields, onClose, onSelectField, requestedPage }: TraceabilityPanelProps) {
   const fieldIndex = fields.findIndex((item) => item.id === field.id)
-  const fieldTraces = jordanTraceabilityLinks.filter((trace) => field.traceabilityLinkIds.includes(trace.id))
+  const traceability = getTraceabilityForField(field, jordanTraceabilityLinks, jordanDocumentRegions, jordanSourceDocuments)
+  const fieldTraces = traceability.fieldLinks
   const sourceTraces = fieldTraces.filter((trace) => trace.sourceDocumentId && trace.sourceRegionId)
-  const initialRegion = jordanDocumentRegions.find((region) => region.id === sourceTraces[0]?.sourceRegionId)
-  const initialDocument = jordanSourceDocuments.find((document) => document.id === sourceTraces[0]?.sourceDocumentId)
+  const initialRegion = traceability.region
+  const initialDocument = traceability.document
   const [page, setPage] = useState(initialRegion?.page ?? 1)
   const [zoom, setZoom] = useState(100)
 

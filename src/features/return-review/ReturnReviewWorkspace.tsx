@@ -34,8 +34,9 @@ import {
 import './return-review.css'
 import { TraceabilityPanel } from './TraceabilityPanel'
 import { AIRecommendationPanel } from './AIRecommendationPanel'
-import type { AIChangeRequest, AIUndoSnapshot, SessionAuditRecord } from './aiSimulation'
+import { restoreAIField, transitionAIField, type AIChangeRequest, type AIUndoSnapshot, type SessionAuditRecord } from './aiSimulation'
 import { ReturnStatusTimeline } from '../status/ReturnStatusTimeline'
+import { parseSelectedFieldId } from './reviewModel'
 
 type ReviewFilter =
   | 'all'
@@ -116,12 +117,7 @@ export function ReturnReviewWorkspace() {
   const [insightStatuses, setInsightStatuses] = useState<Record<string, AIInsight['status']>>(() => Object.fromEntries(jordanAIInsights.map((insight) => [insight.id, insight.status])))
   const [sessionAudits, setSessionAudits] = useState<SessionAuditRecord[]>([])
   const [lastUndo, setLastUndo] = useState<AIUndoSnapshot | null>(null)
-  const initialFieldId = searchParams.get('field')
-  const [selectedFieldId, setSelectedFieldId] = useState(
-    jordanReturnFields.some((field) => field.id === initialFieldId)
-      ? initialFieldId ?? ''
-      : jordanReturnFields[0]?.id ?? '',
-  )
+  const [selectedFieldId, setSelectedFieldId] = useState(() => parseSelectedFieldId(searchParams, jordanReturnFields, jordanReturnFields[0]?.id ?? ''))
   const [evidenceOpen, setEvidenceOpen] = useState(true)
   const [evidencePage, setEvidencePage] = useState<number | undefined>()
   const previewState = searchParams.get('state')
@@ -151,10 +147,7 @@ export function ReturnReviewWorkspace() {
   }, [searchParams, setSearchParams])
 
   useEffect(() => {
-    const fieldId = searchParams.get('field')
-    if (fieldId && jordanReturnFields.some((field) => field.id === fieldId)) {
-      setSelectedFieldId(fieldId)
-    }
+    setSelectedFieldId((current) => parseSelectedFieldId(searchParams, jordanReturnFields, current))
   }, [searchParams])
 
   useEffect(() => {
@@ -182,24 +175,22 @@ export function ReturnReviewWorkspace() {
     const currentField = fields.find((field) => field.id === request.fieldId)
     const insightStatus = insightStatuses[request.insightId] ?? 'pending'
     if (!currentField) return
-    setLastUndo({ fieldId: currentField.id, value: currentField.value, affordance: currentField.affordance, insightId: request.insightId, insightStatus, actionLabel: request.action })
+    const transition = transitionAIField(currentField, insightStatus, request)
+    setLastUndo(transition.undo)
+    setFields((current) => current.map((field) => field.id === request.fieldId ? { ...field, ...transition.field } : field))
+    setInsightStatuses((current) => ({ ...current, [request.insightId]: transition.insightStatus }))
     if (request.action === 'accept') {
-      setFields((current) => current.map((field) => field.id === request.fieldId ? { ...field, affordance: 'verified' } : field))
-      setInsightStatuses((current) => ({ ...current, [request.insightId]: 'accepted' }))
       addSessionAudit({ action: 'accepted', insightId: request.insightId, fieldId: request.fieldId, detail: `Accepted ${displayValue(currentField)} and marked ${currentField.label} verified.` })
     } else if (request.action === 'correct' && request.replacementValue !== undefined) {
-      setFields((current) => current.map((field) => field.id === request.fieldId ? { ...field, value: request.replacementValue ?? field.value, affordance: 'approvalRequired' } : field))
-      setInsightStatuses((current) => ({ ...current, [request.insightId]: 'edited' }))
       addSessionAudit({ action: 'corrected', insightId: request.insightId, fieldId: request.fieldId, detail: `Changed ${currentField.label} from ${displayValue(currentField)} to ${formatCurrency.format(request.replacementValue / 100)}; reviewer approval required.`, reason: request.reason })
     } else if (request.action === 'dismiss') {
-      setInsightStatuses((current) => ({ ...current, [request.insightId]: 'rejected' }))
       addSessionAudit({ action: 'dismissed', insightId: request.insightId, fieldId: request.fieldId, detail: `Dismissed the recommendation for ${currentField.label}; no tax value changed.`, reason: request.reason, canReopen: true })
     }
   }
 
   function undoLastAIChange() {
     if (!lastUndo) return
-    setFields((current) => current.map((field) => field.id === lastUndo.fieldId ? { ...field, value: lastUndo.value, affordance: lastUndo.affordance } : field))
+    setFields((current) => current.map((field) => restoreAIField(field, lastUndo)))
     setInsightStatuses((current) => ({ ...current, [lastUndo.insightId]: lastUndo.insightStatus }))
     addSessionAudit({ action: 'undone', insightId: lastUndo.insightId, fieldId: lastUndo.fieldId, detail: `Undid the most recent ${lastUndo.actionLabel} action and restored the previous field state.` })
     setLastUndo(null)

@@ -2,15 +2,17 @@ import { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, CalendarClock, RotateCcw, Sparkles, TriangleAlert, UserCheck } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { jordanReturn, jordanReturnTimeline, mockReturnPortfolio, users } from '../../data'
-import type { GeneratedReturnRecord } from '../../data'
 import type { ReturnStatus, Urgency } from '../../types'
 import { calculatePriority } from '../../utils'
 import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, SearchInput, SelectField } from '../../components/ui'
 import { ReturnStatusTimeline } from '../status/ReturnStatusTimeline'
+import {
+  defaultDashboardFilters,
+  filterAndSortDashboardRecords,
+  type DashboardRecord,
+  type DashboardSortKey,
+} from './dashboardModel'
 import './dashboard.css'
-
-type SortKey = 'priority' | 'dueDate' | 'client' | 'activity'
-type DashboardRecord = GeneratedReturnRecord & { lastActivity: string }
 
 const AS_OF_DATE = '2026-03-10'
 const jordanRecord: DashboardRecord = {
@@ -55,12 +57,6 @@ const ownerNames: Record<string, string> = {
   [users.taylor.id]: users.taylor.name,
 }
 
-const defaultFilters = { owner: 'all', status: 'all', urgency: 'all', blocker: 'all', due: 'all', risk: 'all' }
-
-function daysUntil(date: string) {
-  return Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${AS_OF_DATE}T00:00:00Z`)) / 86_400_000)
-}
-
 function formatDate(date: string) {
   return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
 }
@@ -76,8 +72,8 @@ export function CpaDashboard() {
   const [params, setParams] = useSearchParams()
   const [isLoading, setIsLoading] = useState(true)
   const [query, setQuery] = useState(params.get('q') ?? '')
-  const [filters, setFilters] = useState(defaultFilters)
-  const [sort, setSort] = useState<SortKey>('priority')
+  const [filters, setFilters] = useState(defaultDashboardFilters)
+  const [sort, setSort] = useState<DashboardSortKey>('priority')
   const previewState = params.get('state')
 
   useEffect(() => {
@@ -94,30 +90,17 @@ export function CpaDashboard() {
   }), [])
 
   const filtered = useMemo(() => {
-    const normalized = query.trim().toLowerCase()
-    const records = portfolio.filter(({ client, taxReturn }) => {
-      const owner = taxReturn.ownerId ? ownerNames[taxReturn.ownerId] ?? 'Unknown owner' : 'Unassigned'
-      const searchable = `${client.name} ${taxReturn.title} ${taxReturn.id} ${owner} ${taxReturn.statusLabel}`.toLowerCase()
-      const dueDays = daysUntil(taxReturn.dueDate)
-      return (!normalized || searchable.includes(normalized))
-        && (filters.owner === 'all' || (filters.owner === 'unassigned' ? !taxReturn.ownerId : taxReturn.ownerId === filters.owner))
-        && (filters.status === 'all' || taxReturn.status === filters.status)
-        && (filters.urgency === 'all' || taxReturn.urgency === filters.urgency)
-        && (filters.blocker === 'all' || (filters.blocker === 'blocked') === Boolean(taxReturn.blockerSummary))
-        && (filters.due === 'all' || (filters.due === 'overdue' ? dueDays < 0 : filters.due === 'week' ? dueDays >= 0 && dueDays <= 7 : dueDays >= 0 && dueDays <= 30))
-        && (filters.risk === 'all' || taxReturn.aiRisk === filters.risk)
-    })
-    return records.sort((a, b) => {
-      if (sort === 'dueDate') return a.taxReturn.dueDate.localeCompare(b.taxReturn.dueDate)
-      if (sort === 'client') return a.client.name.localeCompare(b.client.name)
-      if (sort === 'activity') return b.lastActivity.localeCompare(a.lastActivity)
-      if (a.taxReturn.id === jordanReturn.id) return -1
-      if (b.taxReturn.id === jordanReturn.id) return 1
-      return b.priority.score - a.priority.score || a.taxReturn.dueDate.localeCompare(b.taxReturn.dueDate)
+    return filterAndSortDashboardRecords(portfolio, {
+      query,
+      filters,
+      sort,
+      asOfDate: AS_OF_DATE,
+      ownerNames,
+      featuredReturnId: jordanReturn.id,
     })
   }, [filters, query, sort])
 
-  const resetFilters = () => { setQuery(''); setFilters(defaultFilters); setSort('priority'); setParams({}) }
+  const resetFilters = () => { setQuery(''); setFilters(defaultDashboardFilters); setSort('priority'); setParams({}) }
   const hasFilters = query.trim() || Object.values(filters).some((value) => value !== 'all')
   const setFilter = (key: keyof typeof filters, value: string) => setFilters((current) => ({ ...current, [key]: value }))
 
@@ -151,7 +134,7 @@ export function CpaDashboard() {
           <SelectField label="Blocker" value={filters.blocker} onChange={(e) => setFilter('blocker', e.target.value)} options={[{label:'Any blocker state',value:'all'},{label:'Blocked',value:'blocked'},{label:'Not blocked',value:'clear'}]} />
           <SelectField label="Due date" value={filters.due} onChange={(e) => setFilter('due', e.target.value)} options={[{label:'Any due date',value:'all'},{label:'Overdue',value:'overdue'},{label:'Next 7 days',value:'week'},{label:'Next 30 days',value:'month'}]} />
           <SelectField label="AI risk" value={filters.risk} onChange={(e) => setFilter('risk', e.target.value)} options={[{label:'Any AI risk',value:'all'},{label:'High',value:'high'},{label:'Medium',value:'medium'},{label:'Low',value:'low'},{label:'None',value:'none'}]} />
-          <SelectField label="Sort by" value={sort} onChange={(e) => setSort(e.target.value as SortKey)} options={[{label:'Recommended priority',value:'priority'},{label:'Due date',value:'dueDate'},{label:'Client name',value:'client'},{label:'Last activity',value:'activity'}]} />
+          <SelectField label="Sort by" value={sort} onChange={(e) => setSort(e.target.value as DashboardSortKey)} options={[{label:'Recommended priority',value:'priority'},{label:'Due date',value:'dueDate'},{label:'Client name',value:'client'},{label:'Last activity',value:'activity'}]} />
         </div>
 
         <div className="queue-results" aria-live="polite">

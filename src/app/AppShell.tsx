@@ -1,54 +1,10 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import {
-  Building2,
-  ClipboardCheck,
-  FileText,
-  FolderOpen,
-  Home,
-  Inbox,
-  LayoutDashboard,
-  MessageSquare,
-  Search,
-  Settings,
-  ShieldCheck,
-  TriangleAlert,
-  Users,
-} from 'lucide-react'
+import { Search, Settings, ShieldCheck } from 'lucide-react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { organizations, roles, userList } from '../data'
-import type { Role } from '../types'
 import { Avatar, SearchInput } from '../components/ui'
 import { useRole } from './role-context'
-
-type NavigationItem = { label: string; to: string; icon: typeof Home }
-
-const navigation: Record<Role['kind'], NavigationItem[]> = {
-  preparer: [
-    { label: 'Work Queue', to: '/cpa/dashboard', icon: LayoutDashboard },
-    { label: 'Returns', to: '/returns/return-jordan-2025', icon: FileText },
-    { label: 'Documents', to: '/documents/document-w2-acme', icon: FolderOpen },
-    { label: 'Requests', to: '/client/requests/request-charity-receipt', icon: Inbox },
-  ],
-  reviewer: [
-    { label: 'Review Queue', to: '/cpa/dashboard', icon: ClipboardCheck },
-    { label: 'Returns', to: '/returns/return-jordan-2025', icon: FileText },
-    { label: 'Issues', to: '/returns/return-jordan-2025/issues/issue-interest-conflict', icon: TriangleAlert },
-  ],
-  client: [
-    { label: 'Home', to: '/client/home', icon: Home },
-    { label: 'Documents', to: '/documents/document-w2-acme', icon: FolderOpen },
-    { label: 'Messages', to: '/returns/return-jordan-2025/issues/issue-interest-conflict?field=field-interest', icon: MessageSquare },
-  ],
-  firmAdministrator: [
-    { label: 'Firm', to: '/cpa/dashboard', icon: Building2 },
-    { label: 'Team', to: '/not-found?feature=team', icon: Users },
-    { label: 'Workload', to: '/cpa/dashboard', icon: LayoutDashboard },
-  ],
-  seasonalStaff: [
-    { label: 'Work Queue', to: '/cpa/dashboard', icon: LayoutDashboard },
-    { label: 'Returns', to: '/returns/return-jordan-2025', icon: FileText },
-  ],
-}
+import { getNavigationItems } from './navigation'
 
 const breadcrumbLabels: Record<string, string> = {
   cpa: 'CPA workspace', dashboard: 'Work Queue', returns: 'Returns', issues: 'Issues',
@@ -75,7 +31,7 @@ function Breadcrumbs() {
 
 function Navigation({ compact = false }: { compact?: boolean }) {
   const { activeRole } = useRole()
-  const items = navigation[activeRole.kind]
+  const items = getNavigationItems(activeRole.kind)
   return (
     <nav className={compact ? 'compact-navigation' : 'side-navigation'} aria-label={compact ? 'Compact navigation' : 'Primary navigation'}>
       {items.map(({ label, to, icon: Icon }) => (

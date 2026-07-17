@@ -1,6 +1,7 @@
 import { AlertTriangle, ArrowRight, Check, Circle, Clock3, UserRound } from 'lucide-react'
 import type { ReturnTimelineStage } from '../../types'
 import { users } from '../../data'
+import { getReturnNextAction } from './statusModel'
 import './status.css'
 
 const userNames = Object.fromEntries(Object.values(users).map((user) => [user.id, user.name]))
@@ -13,12 +14,13 @@ interface ReturnStatusTimelineProps {
 }
 
 export function ReturnStatusTimeline({ stages, audience, compact = false }: ReturnStatusTimelineProps) {
+  const nextAction = getReturnNextAction(stages)
   const visibleStages = compact
     ? stages.filter((stage) => stage.state === 'blocked' || stage.state === 'current' || stage.id === 'reviewerApproval')
     : stages
 
   return (
-    <section className={compact ? 'return-progress return-progress--compact' : 'return-progress'} aria-labelledby={`return-progress-${audience}`}>
+    <section className={compact ? 'return-progress return-progress--compact' : 'return-progress'} aria-labelledby={`return-progress-${audience}`} aria-description={nextAction ? `Next action: ${nextAction.next}` : undefined}>
       <header className="return-progress__header">
         <div><p className="eyebrow">Return progress</p><h2 id={`return-progress-${audience}`}>{audience === 'client' ? 'Where your return stands' : 'Return status and ownership'}</h2></div>
         <span>{stages.filter((stage) => stage.state === 'complete').length} of {stages.length} stages complete</span>

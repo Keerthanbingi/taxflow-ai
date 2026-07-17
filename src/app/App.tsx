@@ -3,13 +3,13 @@ import { AppShell } from './AppShell'
 import { RoleProvider } from './RoleProvider'
 import { useRole } from './role-context'
 import { CpaDashboard } from '../features/dashboard/CpaDashboard'
+import { ReturnReviewWorkspace } from '../features/return-review/ReturnReviewWorkspace'
 import {
   ClientHome,
   DocumentPage,
   IssuePage,
   NotFoundPage,
   RequestPage,
-  ReturnPage,
 } from '../features/placeholders/PlaceholderPages'
 import './App.css'
 
@@ -25,7 +25,7 @@ export default function App() {
         <Route element={<AppShell />}>
           <Route index element={<HomeRedirect />} />
           <Route path="cpa/dashboard" element={<CpaDashboard />} />
-          <Route path="returns/:returnId" element={<ReturnPage />} />
+          <Route path="returns/:returnId" element={<ReturnReviewWorkspace />} />
           <Route path="returns/:returnId/issues/:issueId" element={<IssuePage />} />
           <Route path="client/home" element={<ClientHome />} />
           <Route path="client/requests/:requestId" element={<RequestPage />} />

@@ -1,6 +1,6 @@
-import { ArrowLeft, FileText, Home, Inbox, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, FileText, Home, Inbox } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router-dom'
-import { jordanDocumentRequests, jordanIssues, jordanReturn, jordanSourceDocuments, users } from '../../data'
+import { jordanDocumentRequests, jordanIssues, jordanReturn, jordanSourceDocuments } from '../../data'
 import { Badge, Button, Card, EmptyState } from '../../components/ui'
 
 function Placeholder({ eyebrow, title, description, children }: { eyebrow: string; title: string; description: string; children?: React.ReactNode }) {
@@ -10,12 +10,6 @@ function Placeholder({ eyebrow, title, description, children }: { eyebrow: strin
       <Card>{children ?? <EmptyState title="Detailed workspace coming next" description="This route is intentionally available for safe navigation, but its full workflow is outside Day 1 Task 4." />}</Card>
     </div>
   )
-}
-
-export function ReturnPage() {
-  const { returnId } = useParams()
-  const isJordan = returnId === jordanReturn.id
-  return <Placeholder eyebrow="Return workspace placeholder" title={isJordan ? jordanReturn.title : '2025 Individual Return'} description="The shell preserves this return context while detailed tax fields and source traceability are built in a later task.">{isJordan && <div className="placeholder-summary"><div><Badge tone="brand" dot>{jordanReturn.statusLabel}</Badge><h2>{users.jordan.name}</h2><p><strong>Next action:</strong> {jordanReturn.nextAction}</p><p><strong>Owner:</strong> Maya Chen · <strong>Due:</strong> March 20, 2026</p></div><Link className="inline-action" to={`/returns/${jordanReturn.id}/issues/${jordanIssues[0]?.id ?? 'issue-interest-conflict'}`}>Open priority issue <TriangleAlert size={17} aria-hidden="true" /></Link></div>}</Placeholder>
 }
 
 export function IssuePage() {

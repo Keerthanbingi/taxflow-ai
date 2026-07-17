@@ -1,0 +1,42 @@
+.page-container {
+  width: min(100% - 2rem, var(--content-default));
+  margin-inline: auto;
+}
+
+.page-container--narrow {
+  max-width: var(--content-narrow);
+}
+
+.page-container--wide {
+  max-width: var(--content-wide);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.cluster {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+@media (min-width: 48rem) {
+  .page-container {
+    width: min(100% - 4rem, var(--content-default));
+  }
+}

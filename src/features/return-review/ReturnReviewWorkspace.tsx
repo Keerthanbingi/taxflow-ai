@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   ArrowLeft,
   Bot,
@@ -30,6 +30,7 @@ import {
   SearchInput,
 } from '../../components/ui'
 import './return-review.css'
+import { TraceabilityPanel } from './TraceabilityPanel'
 
 type ReviewFilter =
   | 'all'
@@ -100,13 +101,19 @@ function affordanceExplanation(field: ReturnField) {
 
 export function ReturnReviewWorkspace() {
   const { returnId } = useParams()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [isLoading, setIsLoading] = useState(true)
   const [viewMode, setViewMode] = useState<ViewMode>('detail')
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<ReviewFilter>('all')
   const [sectionId, setSectionId] = useState<string>('all')
-  const [selectedFieldId, setSelectedFieldId] = useState(jordanReturnFields[0]?.id ?? '')
+  const initialFieldId = searchParams.get('field')
+  const [selectedFieldId, setSelectedFieldId] = useState(
+    jordanReturnFields.some((field) => field.id === initialFieldId)
+      ? initialFieldId ?? ''
+      : jordanReturnFields[0]?.id ?? '',
+  )
+  const [evidenceOpen, setEvidenceOpen] = useState(true)
   const previewState = searchParams.get('state')
 
   useEffect(() => {
@@ -125,11 +132,25 @@ export function ReturnReviewWorkspace() {
     })
   }, [filter, previewState, search, sectionId])
 
+  const selectField = useCallback((fieldId: string) => {
+    setSelectedFieldId(fieldId)
+    const nextParams = new URLSearchParams(searchParams)
+    nextParams.set('field', fieldId)
+    setSearchParams(nextParams, { replace: true })
+  }, [searchParams, setSearchParams])
+
+  useEffect(() => {
+    const fieldId = searchParams.get('field')
+    if (fieldId && jordanReturnFields.some((field) => field.id === fieldId)) {
+      setSelectedFieldId(fieldId)
+    }
+  }, [searchParams])
+
   useEffect(() => {
     if (visibleFields.length && !visibleFields.some((field) => field.id === selectedFieldId)) {
-      setSelectedFieldId(visibleFields[0]?.id ?? '')
+      selectField(visibleFields[0]?.id ?? '')
     }
-  }, [selectedFieldId, visibleFields])
+  }, [selectField, selectedFieldId, visibleFields])
 
   if (returnId !== jordanReturn.id) {
     return <ReturnNotFound returnId={returnId} />
@@ -179,11 +200,19 @@ export function ReturnReviewWorkspace() {
                 {jordanReturnSections.map((section) => {
                   const fields = visibleFields.filter((field) => field.sectionId === section.id)
                   if (!fields.length) return null
-                  return <FieldGroup key={section.id} section={section} fields={fields} selectedFieldId={selectedField?.id} onSelect={setSelectedFieldId} />
+                  return <FieldGroup key={section.id} section={section} fields={fields} selectedFieldId={selectedField?.id} onSelect={(fieldId) => { selectField(fieldId); setEvidenceOpen(true) }} />
                 })}
               </section>
-              {selectedField && <SelectedFieldPanel field={selectedField} />}
+              {selectedField && <SelectedFieldPanel field={selectedField} evidenceOpen={evidenceOpen} onToggleEvidence={() => setEvidenceOpen((open) => !open)} />}
             </div>
+          )}
+          {selectedField && evidenceOpen && (
+            <TraceabilityPanel
+              field={selectedField}
+              fields={jordanReturnFields}
+              onClose={() => setEvidenceOpen(false)}
+              onSelectField={(fieldId) => selectField(fieldId)}
+            />
           )}
         </>
       )}
@@ -234,7 +263,7 @@ function FieldGroup({ section, fields, selectedFieldId, onSelect }: { section: R
   )
 }
 
-function SelectedFieldPanel({ field }: { field: ReturnField }) {
+function SelectedFieldPanel({ field, evidenceOpen, onToggleEvidence }: { field: ReturnField; evidenceOpen: boolean; onToggleEvidence: () => void }) {
   const confidence = fieldConfidence(field)
   const trace = jordanTraceabilityLinks.find((link) => field.traceabilityLinkIds.includes(link.id))
   const region = jordanDocumentRegions.find((item) => item.id === trace?.sourceRegionId)
@@ -243,7 +272,7 @@ function SelectedFieldPanel({ field }: { field: ReturnField }) {
       <header><p className="eyebrow">Selected field</p><h2 id="selected-field-title">{field.label}</h2><p>{field.formReference}</p></header>
       <div className="selected-field-value"><span>Current value</span><strong>{displayValue(field)}</strong><FieldStateBadge state={field.affordance} /></div>
       <div className="field-rule"><LockKeyhole size={17} aria-hidden="true" /><div><strong>Field behavior</strong><p>{affordanceExplanation(field)}</p></div></div>
-      <PlaceholderPanel icon={<FileSearch />} title="Source evidence" tone="evidence"><p>{region ? `${region.label} · Page ${region.page}` : field.evidenceState === 'missingSource' ? 'No supporting source is linked.' : 'Evidence preview will appear here.'}</p>{confidence !== null && <span>{Math.round(confidence * 100)}% confidence · {confidence < 0.7 ? 'Human review required' : 'Source appears reliable'}</span>}</PlaceholderPanel>
+      <section className="evidence-launcher"><div className="evidence-launcher__heading"><span className="review-placeholder__icon" aria-hidden="true"><FileSearch /></span><div><h3>Source evidence</h3><p>{region ? `${region.label} · Page ${region.page}` : field.evidenceState === 'missingSource' ? 'No supporting source is linked.' : 'Multiple inputs support this value.'}</p></div></div>{confidence !== null && <span>{Math.round(confidence * 100)}% confidence · {confidence < 0.7 ? 'Human review required' : 'Source appears reliable'}</span>}<Button variant="secondary" size="small" onClick={onToggleEvidence}>{evidenceOpen ? 'Close evidence' : 'Open evidence'}</Button></section>
       <PlaceholderPanel icon={<Bot />} title="AI recommendation" tone="ai"><p>{field.affordance === 'aiGenerated' ? 'Compare both candidate values before approving this extraction.' : 'No active AI recommendation for this field.'}</p><span>Detailed evidence and actions arrive in the traceability task.</span></PlaceholderPanel>
       <PlaceholderPanel icon={<MessageSquareText />} title="Contextual communication" tone="communication"><p>Messages and internal notes linked to this field will appear here.</p><span>Communication controls are intentionally not active yet.</span></PlaceholderPanel>
     </aside>

@@ -5,12 +5,13 @@ import { useRole } from './role-context'
 import { CpaDashboard } from '../features/dashboard/CpaDashboard'
 import { ReturnReviewWorkspace } from '../features/return-review/ReturnReviewWorkspace'
 import {
-  ClientHome,
   DocumentPage,
   NotFoundPage,
-  RequestPage,
 } from '../features/placeholders/PlaceholderPages'
 import { IssueWorkspace } from '../features/collaboration/IssueWorkspace'
+import { ClientExperienceProvider } from '../features/client/ClientExperienceProvider'
+import { ClientHome } from '../features/client/ClientHome'
+import { ClientRequestPage } from '../features/client/ClientRequestPage'
 import './App.css'
 
 function HomeRedirect() {
@@ -21,19 +22,19 @@ function HomeRedirect() {
 export default function App() {
   return (
     <RoleProvider>
-      <Routes>
+      <ClientExperienceProvider><Routes>
         <Route element={<AppShell />}>
           <Route index element={<HomeRedirect />} />
           <Route path="cpa/dashboard" element={<CpaDashboard />} />
           <Route path="returns/:returnId" element={<ReturnReviewWorkspace />} />
           <Route path="returns/:returnId/issues/:issueId" element={<IssueWorkspace />} />
           <Route path="client/home" element={<ClientHome />} />
-          <Route path="client/requests/:requestId" element={<RequestPage />} />
+          <Route path="client/requests/:requestId" element={<ClientRequestPage />} />
           <Route path="documents/:documentId" element={<DocumentPage />} />
           <Route path="not-found" element={<NotFoundPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
-      </Routes>
+      </Routes></ClientExperienceProvider>
     </RoleProvider>
   )
 }

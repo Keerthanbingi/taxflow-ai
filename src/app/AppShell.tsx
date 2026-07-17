@@ -12,7 +12,6 @@ import {
   Settings,
   ShieldCheck,
   TriangleAlert,
-  UserRound,
   Users,
 } from 'lucide-react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
@@ -38,8 +37,7 @@ const navigation: Record<Role['kind'], NavigationItem[]> = {
   client: [
     { label: 'Home', to: '/client/home', icon: Home },
     { label: 'Documents', to: '/documents/document-w2-acme', icon: FolderOpen },
-    { label: 'Messages', to: '/not-found?feature=messages', icon: MessageSquare },
-    { label: 'Profile', to: '/not-found?feature=profile', icon: UserRound },
+    { label: 'Messages', to: '/returns/return-jordan-2025/issues/issue-interest-conflict?field=field-interest', icon: MessageSquare },
   ],
   firmAdministrator: [
     { label: 'Firm', to: '/cpa/dashboard', icon: Building2 },
@@ -139,7 +137,7 @@ export function AppShell() {
         <div className="app-content-frame">
           <Breadcrumbs />
           <main className="app-main" id="main-content"><Outlet /></main>
-          <footer className="prototype-disclaimer"><ShieldCheck size={16} aria-hidden="true" /><span><strong>Prototype:</strong> All tax, client, workflow, and AI behavior is fictional and simulated.</span></footer>
+          <footer className="prototype-disclaimer"><ShieldCheck size={16} aria-hidden="true" /><span><strong>Prototype:</strong> {activeRole.kind === 'client' ? 'All information and actions are fictional and simulated. No real documents are sent.' : 'All tax, client, workflow, and AI behavior is fictional and simulated.'}</span></footer>
         </div>
       </div>
     </div>

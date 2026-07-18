@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { generateMockReturns, users } from '../../data'
-import { defaultDashboardFilters, filterAndSortDashboardRecords, type DashboardRecord } from './dashboardModel'
+import { defaultDashboardFilters, filterAndSortDashboardRecords, hasDetailedReturn, type DashboardRecord } from './dashboardModel'
 
 const ownerNames = { [users.maya.id]: users.maya.name, [users.alex.id]: users.alex.name }
 
@@ -18,6 +18,11 @@ describe('dashboard model', () => {
       query: '', filters: defaultDashboardFilters, sort: 'priority', asOfDate: '2026-03-10', ownerNames,
     })
     expect(result.map((record) => record.priority.score)).toEqual([90, 55, 25])
+  })
+
+  it('marks only the implemented Jordan return as actionable', () => {
+    expect(hasDetailedReturn('return-jordan-2025')).toBe(true)
+    expect(hasDetailedReturn('return-generated-001')).toBe(false)
   })
 
   it('combines search, owner, status, urgency, blocker, due-date, and AI-risk filters', () => {

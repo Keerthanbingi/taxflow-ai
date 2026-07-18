@@ -28,7 +28,10 @@ type DashboardQuery = {
   sort: DashboardSortKey
   asOfDate: string
   ownerNames: Record<string, string>
-  featuredReturnId?: string
+}
+
+export function hasDetailedReturn(returnId: string) {
+  return returnId === 'return-jordan-2025'
 }
 
 export function filterAndSortDashboardRecords(records: DashboardRecord[], options: DashboardQuery) {
@@ -51,8 +54,6 @@ export function filterAndSortDashboardRecords(records: DashboardRecord[], option
     if (options.sort === 'dueDate') return a.taxReturn.dueDate.localeCompare(b.taxReturn.dueDate)
     if (options.sort === 'client') return a.client.name.localeCompare(b.client.name)
     if (options.sort === 'activity') return b.lastActivity.localeCompare(a.lastActivity)
-    if (a.taxReturn.id === options.featuredReturnId) return -1
-    if (b.taxReturn.id === options.featuredReturnId) return 1
     return b.priority.score - a.priority.score || a.taxReturn.dueDate.localeCompare(b.taxReturn.dueDate)
   })
 }

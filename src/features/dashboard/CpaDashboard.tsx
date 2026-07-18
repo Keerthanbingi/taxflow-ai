@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, CalendarClock, RotateCcw, Sparkles, TriangleAlert, UserCheck } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { jordanReturn, jordanReturnTimeline, mockReturnPortfolio, users } from '../../data'
+import { jordanReturn, mockReturnPortfolio, users } from '../../data'
 import type { ReturnStatus, Urgency } from '../../types'
 import { calculatePriority } from '../../utils'
 import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, SearchInput, SelectField } from '../../components/ui'
@@ -9,10 +9,12 @@ import { ReturnStatusTimeline } from '../status/ReturnStatusTimeline'
 import {
   defaultDashboardFilters,
   filterAndSortDashboardRecords,
+  hasDetailedReturn,
   type DashboardRecord,
   type DashboardSortKey,
 } from './dashboardModel'
 import './dashboard.css'
+import { useWorkflow } from '../workflow/workflow-context'
 
 const AS_OF_DATE = '2026-03-10'
 const jordanRecord: DashboardRecord = {
@@ -69,6 +71,7 @@ function toneForPriority(level: string) {
 }
 
 export function CpaDashboard() {
+  const { returnTimeline } = useWorkflow()
   const [params, setParams] = useSearchParams()
   const [isLoading, setIsLoading] = useState(true)
   const [query, setQuery] = useState(params.get('q') ?? '')
@@ -96,7 +99,6 @@ export function CpaDashboard() {
       sort,
       asOfDate: AS_OF_DATE,
       ownerNames,
-      featuredReturnId: jordanReturn.id,
     })
   }, [filters, query, sort])
 
@@ -120,9 +122,9 @@ export function CpaDashboard() {
 
       <section className="demo-return" aria-labelledby="demo-return-title">
         <div><Badge tone="ai" dot>Featured demonstration return</Badge><h2 id="demo-return-title">Jordan Lee · 2025 Individual Return</h2><p>Blocked on Jordan’s bank-statement clarification. Jordan acts next; Maya reviews the response afterward.</p></div>
-        <div className="demo-return__action"><span>Priority {jordanRecord.priority.score}/100</span><Link className="inline-action" to={`/returns/${jordanReturn.id}/issues/issue-interest-conflict?field=field-interest`}>Open blocking issue <ArrowRight size={17} aria-hidden="true" /></Link></div>
+        <div className="demo-return__action"><span>Priority {jordanRecord.priority.score}/100 · featured separately from queue rank</span><Link className="inline-action" to={`/returns/${jordanReturn.id}?field=field-wages`}>Open return workspace <ArrowRight size={17} aria-hidden="true" /></Link></div>
       </section>
-      <ReturnStatusTimeline stages={jordanReturnTimeline} audience="staff" compact />
+      <ReturnStatusTimeline stages={returnTimeline} audience="staff" compact />
 
       <Card className="queue-card">
         <div className="queue-header"><div><p className="eyebrow">Recommended sequence</p><h2>Work Next</h2><p>{filtered.length} matching returns from {portfolio.length} simulated records.</p></div><Button variant="ghost" size="small" leadingIcon={<RotateCcw size={16} aria-hidden="true" />} onClick={resetFilters} disabled={!hasFilters && sort === 'priority'}>Reset filters</Button></div>
@@ -161,12 +163,13 @@ function Metric({ label, value, icon, detail }: { label: string; value: number; 
 function WorkItem({ record, rank }: { record: DashboardRecord; rank: number }) {
   const { client, taxReturn, priority } = record
   const owner = taxReturn.ownerId ? ownerNames[taxReturn.ownerId] ?? 'Unknown owner' : 'Unassigned'
+  const detailAvailable = hasDetailedReturn(taxReturn.id)
   return (
     <li className="work-item">
       <div className="work-item__rank" aria-label={`Priority rank ${rank}`}><span>{rank}</span><small>{priority.score}</small></div>
-      <div className="work-item__main"><div className="work-item__title"><Link to={`/returns/${taxReturn.id}`}>{client.name}</Link>{taxReturn.id === jordanReturn.id && <Badge tone="ai">Demo</Badge>}<Badge tone={toneForPriority(priority.level)} dot>{priority.level} priority</Badge></div><p>{taxReturn.title}</p><div className="priority-reasons" aria-label="Priority reasons">{priority.reasons.slice(0, 3).map((reason) => <span key={reason.code}><Sparkles size={13} aria-hidden="true" />{reason.label} +{reason.points}</span>)}{priority.reasons.length === 0 && <span>Routine workflow · no priority flags</span>}</div></div>
+      <div className="work-item__main"><div className="work-item__title">{detailAvailable ? <Link to={`/returns/${taxReturn.id}`}>{client.name}</Link> : <strong>{client.name}</strong>}{taxReturn.id === jordanReturn.id && <Badge tone="ai">Demo</Badge>}<Badge tone={toneForPriority(priority.level)} dot>{priority.level} priority</Badge>{!detailAvailable && <Badge tone="neutral">Scale-only record</Badge>}</div><p>{taxReturn.title}</p><div className="priority-reasons" aria-label="Priority reasons">{priority.reasons.slice(0, 3).map((reason) => <span key={reason.code}><Sparkles size={13} aria-hidden="true" />{reason.label} +{reason.points}</span>)}{priority.reasons.length === 0 && <span>Routine workflow · no priority flags</span>}</div></div>
       <dl className="work-item__facts"><div><dt>Owner</dt><dd>{owner}</dd></div><div><dt>Next action</dt><dd>{taxReturn.nextAction}</dd></div><div><dt>Due</dt><dd>{formatDate(taxReturn.dueDate)}</dd></div><div><dt>Blocker</dt><dd>{taxReturn.blockerSummary ?? 'No blocker'}</dd></div></dl>
-      <Link className="work-item__open" to={`/returns/${taxReturn.id}`} aria-label={`Open ${client.name} return`}><ArrowRight size={19} aria-hidden="true" /></Link>
+      {detailAvailable ? <Link className="work-item__open" to={`/returns/${taxReturn.id}`} aria-label={`Open ${client.name} return`}><ArrowRight size={19} aria-hidden="true" /></Link> : <span className="work-item__open" aria-label="No detailed workspace for this scale-only record"><span aria-hidden="true">—</span></span>}
     </li>
   )
 }

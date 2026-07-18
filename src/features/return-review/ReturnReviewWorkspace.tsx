@@ -17,11 +17,10 @@ import {
   jordanReturn,
   jordanReturnFields,
   jordanReturnSections,
-  jordanReturnTimeline,
   jordanTraceabilityLinks,
   users,
 } from '../../data'
-import type { AIInsight, ReturnField, ReturnSection } from '../../types'
+import type { ReturnField, ReturnSection } from '../../types'
 import {
   Badge,
   Button,
@@ -34,9 +33,9 @@ import {
 import './return-review.css'
 import { TraceabilityPanel } from './TraceabilityPanel'
 import { AIRecommendationPanel } from './AIRecommendationPanel'
-import { restoreAIField, transitionAIField, type AIChangeRequest, type AIUndoSnapshot, type SessionAuditRecord } from './aiSimulation'
 import { ReturnStatusTimeline } from '../status/ReturnStatusTimeline'
 import { parseSelectedFieldId } from './reviewModel'
+import { useWorkflow } from '../workflow/workflow-context'
 
 type ReviewFilter =
   | 'all'
@@ -113,10 +112,16 @@ export function ReturnReviewWorkspace() {
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<ReviewFilter>('all')
   const [sectionId, setSectionId] = useState<string>('all')
-  const [fields, setFields] = useState<ReturnField[]>(() => jordanReturnFields.map((field) => ({ ...field })))
-  const [insightStatuses, setInsightStatuses] = useState<Record<string, AIInsight['status']>>(() => Object.fromEntries(jordanAIInsights.map((insight) => [insight.id, insight.status])))
-  const [sessionAudits, setSessionAudits] = useState<SessionAuditRecord[]>([])
-  const [lastUndo, setLastUndo] = useState<AIUndoSnapshot | null>(null)
+  const {
+    fields,
+    insightStatuses,
+    sessionAudits,
+    lastUndo,
+    returnTimeline,
+    applyAIChange,
+    undoLastAIChange,
+    reopenInsight,
+  } = useWorkflow()
   const [selectedFieldId, setSelectedFieldId] = useState(() => parseSelectedFieldId(searchParams, jordanReturnFields, jordanReturnFields[0]?.id ?? ''))
   const [evidenceOpen, setEvidenceOpen] = useState(true)
   const [evidencePage, setEvidencePage] = useState<number | undefined>()
@@ -167,47 +172,11 @@ export function ReturnReviewWorkspace() {
   const selectedMutableField = fields.find((field) => field.id === selectedFieldId) ?? visibleFields[0]
   const selectedInsight = jordanAIInsights.find((insight) => insight.subjectType === 'field' && insight.subjectId === selectedMutableField?.id)
 
-  function addSessionAudit(record: Omit<SessionAuditRecord, 'id' | 'occurredAt' | 'actorName'>) {
-    setSessionAudits((current) => [{ ...record, id: `session-audit-${current.length + 1}`, occurredAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), actorName: users.maya.name }, ...current])
-  }
-
-  function applyAIChange(request: AIChangeRequest) {
-    const currentField = fields.find((field) => field.id === request.fieldId)
-    const insightStatus = insightStatuses[request.insightId] ?? 'pending'
-    if (!currentField) return
-    const transition = transitionAIField(currentField, insightStatus, request)
-    setLastUndo(transition.undo)
-    setFields((current) => current.map((field) => field.id === request.fieldId ? { ...field, ...transition.field } : field))
-    setInsightStatuses((current) => ({ ...current, [request.insightId]: transition.insightStatus }))
-    if (request.action === 'accept') {
-      addSessionAudit({ action: 'accepted', insightId: request.insightId, fieldId: request.fieldId, detail: `Accepted ${displayValue(currentField)} and marked ${currentField.label} verified.` })
-    } else if (request.action === 'correct' && request.replacementValue !== undefined) {
-      addSessionAudit({ action: 'corrected', insightId: request.insightId, fieldId: request.fieldId, detail: `Changed ${currentField.label} from ${displayValue(currentField)} to ${formatCurrency.format(request.replacementValue / 100)}; reviewer approval required.`, reason: request.reason })
-    } else if (request.action === 'dismiss') {
-      addSessionAudit({ action: 'dismissed', insightId: request.insightId, fieldId: request.fieldId, detail: `Dismissed the recommendation for ${currentField.label}; no tax value changed.`, reason: request.reason, canReopen: true })
-    }
-  }
-
-  function undoLastAIChange() {
-    if (!lastUndo) return
-    setFields((current) => current.map((field) => restoreAIField(field, lastUndo)))
-    setInsightStatuses((current) => ({ ...current, [lastUndo.insightId]: lastUndo.insightStatus }))
-    addSessionAudit({ action: 'undone', insightId: lastUndo.insightId, fieldId: lastUndo.fieldId, detail: `Undid the most recent ${lastUndo.actionLabel} action and restored the previous field state.` })
-    setLastUndo(null)
-  }
-
-  function reopenInsight(insightId: string) {
-    const insight = jordanAIInsights.find((item) => item.id === insightId)
-    if (!insight) return
-    setInsightStatuses((current) => ({ ...current, [insightId]: 'pending' }))
-    addSessionAudit({ action: 'reopened', insightId, fieldId: insight.subjectId, detail: 'Reopened the dismissed recommendation for human review.' })
-  }
-
   return (
     <div className="return-review-page">
       <Link className="return-back-link" to="/cpa/dashboard"><ArrowLeft size={16} aria-hidden="true" /> Back to Work Queue</Link>
       <ReturnHeader />
-      <ReturnStatusTimeline stages={jordanReturnTimeline} audience="staff" compact />
+      <ReturnStatusTimeline stages={returnTimeline} audience="staff" compact />
 
       <div className="return-view-controls" aria-label="Return display mode">
         <button className={viewMode === 'summary' ? 'return-mode return-mode--active' : 'return-mode'} type="button" aria-pressed={viewMode === 'summary'} onClick={() => setViewMode('summary')}>Summary</button>
@@ -330,7 +299,7 @@ function SelectedFieldPanel({ field, evidenceOpen, onToggleEvidence }: { field: 
       <div className="field-rule"><LockKeyhole size={17} aria-hidden="true" /><div><strong>Field behavior</strong><p>{affordanceExplanation(field)}</p></div></div>
       <section className="evidence-launcher"><div className="evidence-launcher__heading"><span className="review-placeholder__icon" aria-hidden="true"><FileSearch /></span><div><h3>Source evidence</h3><p>{region ? `${region.label} · Page ${region.page}` : field.evidenceState === 'missingSource' ? 'No supporting source is linked.' : 'Multiple inputs support this value.'}</p></div></div>{confidence !== null && <span>{Math.round(confidence * 100)}% confidence · {confidence < 0.7 ? 'Human review required' : 'Source appears reliable'}</span>}<Button variant="secondary" size="small" onClick={onToggleEvidence}>{evidenceOpen ? 'Close evidence' : 'Open evidence'}</Button></section>
       <PlaceholderPanel icon={<Bot />} title="AI recommendation" tone="ai"><p>{field.affordance === 'aiGenerated' ? 'Compare both candidate values before approving this extraction.' : 'No active AI recommendation for this field.'}</p><span>{field.affordance === 'aiGenerated' ? 'Review the recommendation and its evidence below.' : 'Recommendations appear only when a field needs AI-assisted review.'}</span></PlaceholderPanel>
-      <section className="review-placeholder review-placeholder--communication"><div className="review-placeholder__icon" aria-hidden="true"><MessageSquareText /></div><div><h3>Contextual communication</h3><p>One blocking issue connects this field, its source document, the AI recommendation, and Jordan’s clarification request.</p><Link className="inline-action" to={`/returns/${jordanReturn.id}/issues/issue-interest-conflict?field=${field.id}`}>Open issue and messages <ChevronRight size={15} aria-hidden="true" /></Link></div></section>
+      {field.id === 'field-interest' ? <section className="review-placeholder review-placeholder--communication"><div className="review-placeholder__icon" aria-hidden="true"><MessageSquareText /></div><div><h3>Contextual communication</h3><p>The blocking issue connects this field, its source document, the AI recommendation, and Jordan’s clarification request.</p><Link className="inline-action" to={`/returns/${jordanReturn.id}/issues/issue-interest-conflict?field=${field.id}`}>Open issue and messages <ChevronRight size={15} aria-hidden="true" /></Link></div></section> : <PlaceholderPanel icon={<MessageSquareText />} title="Contextual communication" tone="communication"><p>No message or issue is linked to this field.</p></PlaceholderPanel>}
     </aside>
   )
 }

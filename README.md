@@ -14,7 +14,7 @@ TaxFlow is a clickable, AI-powered tax-workflow prototype for a fictional tax fi
 | Context-Preserving Navigation | Return, issue, document, and request routes | Use breadcrumbs and related-object links; Return to Review restores the selected field through `?field=`. |
 | Role-Aware Experiences | Global role switcher | Switch among Maya, Alex, Jordan, and Taylor; navigation and visible operational detail change with the selected role. |
 | Return Status and Progress | Dashboard, return workspace, issue, and client home | See what happened, what is happening, what happens next, who acts next, and how a blocker is resolved. |
-| Actionable CPA Dashboard | `/cpa/dashboard` | Rank 181 returns with deterministic reasons, search and combine filters, sort the queue, reset scope, and open work directly. |
+| Actionable CPA Dashboard | `/cpa/dashboard` | Rank 181 returns with deterministic reasons, search and combine filters, sort the queue, reset scope, and open the fully implemented Jordan return directly. |
 | Clickable versus Editable Affordances | Return field list and selected-field panel | Distinguish editable, read-only, locked, verified, AI-generated, and approval-required states using labels, icons, helper text, and consistent styling. |
 | Navigable Complexity | Dashboard and return workspace | Use search, filters, summary/detail modes, section grouping, result limits, progressive disclosure, and persistent selected-field context. |
 | Trustworthy AI | Interest field recommendation | Review evidence, confidence, uncertainty, value impact, and disclosures; accept, correct, dismiss, retry, reopen, or undo a simulated recommendation. |
@@ -27,7 +27,7 @@ TaxFlow is a clickable, AI-powered tax-workflow prototype for a fictional tax fi
 - Lucide React for icons
 - Plain CSS with custom properties and responsive breakpoints
 - Typed hardcoded fixtures and deterministic mock-return generation
-- Local React state for interactive workflows
+- Shared session-local React state for the connected demonstration workflow
 - `localStorage` for the selected role and client-demo progress
 - Mocked delayed functions for AI, collaboration, and client submissions
 - Vitest, jsdom, and React Testing Library for focused tests
@@ -93,7 +93,7 @@ Use the user-and-role selector in the top header. Switching to Jordan routes to 
 
 - Role-aware desktop and compact navigation with a persistent simulated role selection
 - Staff-route protection when the active role is Jordan
-- Deterministic generation and priority scoring for 180 secondary returns plus Jordan's demonstration return
+- Deterministic generation and truthful priority ordering for 180 scale-only returns plus Jordan's separately featured demonstration return
 - Work-queue search across client, return, owner, and status
 - Combined owner, status, urgency, blocker, due-date, and AI-risk filters
 - Priority, due-date, client-name, and last-activity sorting
@@ -102,7 +102,7 @@ Use the user-and-role selector in the top header. Switching to Jordan routes to 
 - Field selection preserved in a URL query parameter
 - Field-to-document traceability with highlighted simulated source regions, page navigation, zoom, transformation details, conflicts, calculations, and missing-source recovery
 - Simulated AI accept, correction, dismissal, failure/retry, audit history, reopen, and current-session undo
-- Contextual issue messages, internal notes, client-visible messages, ownership, requests, open/resolved state, and mocked send feedback
+- Contextual issue messages, internal notes, client-visible messages, ownership, requests, open/resolved state, and mocked send feedback that remain coherent across the demo's route and role changes
 - Client onboarding, document-request and clarification flows, selected-file simulation, progress, failure/retry, success, and locally updated return progress
 - Audience-aware return-status wording and internal-note filtering
 - Keyboard focus, accessible labels, modal/drawer focus management, Escape behavior, responsive layouts, and reduced-motion support
@@ -114,7 +114,7 @@ Use the user-and-role selector in the top header. Switching to Jordan routes to 
 - **OCR:** source regions and extracted values are hardcoded; no document is read.
 - **Tax calculations:** AGI and all amounts are fixed fictional examples, not tax advice or live calculations.
 - **AI:** recommendations, confidence, uncertainty, and failures are deterministic mock data.
-- **Messaging:** messages and notes update current React state only; nothing is sent.
+- **Messaging:** messages and notes update shared session-local React state only; nothing is sent.
 - **Uploading:** choosing a file creates fictional file metadata; no file leaves the browser.
 - **Backend persistence:** most workflow changes reset on refresh; selected role and client progress may persist in `localStorage`.
 - **Notifications:** no email, SMS, push, or in-app delivery service is connected.
@@ -149,7 +149,7 @@ npm run test
 
 - Route guards and role permissions are frontend demonstrations, not security boundaries.
 - Only Jordan Lee's return has a complete review, evidence, AI, issue, and client workflow.
-- Secondary generated returns prove queue scale but open a return-not-found state.
+- Secondary generated returns prove queue scale and are explicitly labeled non-interactive rather than linking to unavailable workspaces.
 - Queue rendering is intentionally limited to the first 30 matches; filtering narrows larger result sets.
 - Collaboration and AI audit history are session-local and reset on refresh.
 - Client progress uses browser-local storage and is not shared across devices or users.

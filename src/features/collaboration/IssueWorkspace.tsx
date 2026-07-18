@@ -1,13 +1,14 @@
 import { useState, type FormEvent } from 'react'
 import { AlertTriangle, ArrowLeft, Bot, CalendarDays, Check, FileQuestion, FileText, Link2, LockKeyhole, MessageSquare, RotateCcw, Send } from 'lucide-react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { jordanAIInsights, jordanDocumentRequests, jordanIssues, jordanMessages, jordanReturn, jordanReturnFields, jordanReturnTimeline, jordanSourceDocuments, users } from '../../data'
-import type { DocumentRequest, Message, TaxIssue } from '../../types'
+import { Link, useParams } from 'react-router-dom'
+import { jordanAIInsights, jordanIssues, jordanReturn, jordanReturnFields, jordanSourceDocuments, users } from '../../data'
+import type { Message } from '../../types'
 import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, SelectField } from '../../components/ui'
 import { useRole } from '../../app/role-context'
 import { ReturnStatusTimeline } from '../status/ReturnStatusTimeline'
 import { runMockCollaborationAction } from './mockCollaboration'
 import { getVisibleMessages } from './collaborationModel'
+import { useWorkflow } from '../workflow/workflow-context'
 import './collaboration.css'
 
 type ComposerMode = 'clientVisible' | 'internal'
@@ -18,16 +19,13 @@ const people = Object.fromEntries(Object.values(users).map((user) => [user.id, u
 
 export function IssueWorkspace() {
   const { issueId } = useParams()
-  const [params] = useSearchParams()
   const { activeRole, activeUser } = useRole()
+  const workflow = useWorkflow()
   const isClient = activeRole.kind === 'client'
   const fixtureIssue = jordanIssues.find((item) => item.id === issueId)
-  const [issue, setIssue] = useState<TaxIssue | undefined>(fixtureIssue)
-  const [messages, setMessages] = useState<Message[]>(() => jordanMessages.filter((message) => message.linkedEntityIds.includes(issueId ?? '')))
-  const [requests, setRequests] = useState<DocumentRequest[]>(() => jordanDocumentRequests.filter((request) => request.linkedIssueId === issueId))
   const [mode, setMode] = useState<ComposerMode>('clientVisible')
   const [messageBody, setMessageBody] = useState('')
-  const [assignee, setAssignee] = useState(fixtureIssue?.nextActionOwnerId ?? users.maya.id)
+  const [assignee, setAssignee] = useState(workflow.issue.nextActionOwnerId ?? users.maya.id)
   const [requestTitle, setRequestTitle] = useState('Confirm your First Community Bank statement')
   const [pending, setPending] = useState<ActionKind | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -38,12 +36,15 @@ export function IssueWorkspace() {
   const linkedField = jordanReturnFields.find((field) => fixtureIssue?.linkedFieldIds.includes(field.id))
   const linkedDocument = jordanSourceDocuments.find((document) => fixtureIssue?.linkedDocumentIds.includes(document.id))
   const linkedInsight = jordanAIInsights.find((insight) => fixtureIssue?.linkedAIInsightIds?.includes(insight.id))
-  const visibleMessages = getVisibleMessages(messages, isClient)
-  const returnFieldId = params.get('field') ?? linkedField?.id ?? 'field-interest'
-  const returnUrl = `/returns/${jordanReturn.id}?field=${encodeURIComponent(returnFieldId)}`
+  const issueMessages = workflow.messages.filter((message) => message.linkedEntityIds.includes(issueId ?? ''))
+  const requests = workflow.requests.filter((request) => request.linkedIssueId === issueId)
+  const visibleMessages = getVisibleMessages(issueMessages, isClient)
+  const returnFieldId = linkedField?.id ?? 'field-interest'
+  const staffReturnUrl = `/returns/${jordanReturn.id}?field=${encodeURIComponent(returnFieldId)}`
+  const returnUrl = isClient ? '/client/home' : staffReturnUrl
 
-  if (!issue) return <EmptyState title="Issue not found" description="This issue is not part of Jordan Lee’s simulated return." action={<Link to={returnUrl}><Button>Return to Review</Button></Link>} />
-  const currentIssue = issue
+  if (!fixtureIssue || workflow.issue.id !== issueId) return <EmptyState title="Issue not found" description="This issue is not part of Jordan Lee’s simulated return." action={<Link to={returnUrl}><Button>{isClient ? 'Back to home' : 'Return to Review'}</Button></Link>} />
+  const currentIssue = workflow.issue
 
   async function perform(kind: ActionKind, action: () => void, successMessage: string, shouldFail = simulateFailure) {
     setPending(kind); setError(null); setSuccess(null)
@@ -60,28 +61,27 @@ export function IssueWorkspace() {
     event.preventDefault()
     const body = messageBody.trim()
     if (!body) return
-    const next: Message = { id: `session-message-${messages.length + 1}`, returnId: jordanReturn.id, authorId: activeUser.id, recipientIds: mode === 'internal' ? [users.alex.id] : [users.jordan.id], body, visibility: mode, createdAt: new Date().toISOString(), linkedEntityIds: [currentIssue.id, linkedField?.id ?? '', linkedDocument?.id ?? ''].filter(Boolean) }
-    void perform('message', () => { setMessages((current) => [...current, next]); setMessageBody('') }, mode === 'internal' ? 'Internal firm note added.' : 'Client-visible message sent.')
+    const next: Message = { id: `session-message-${workflow.messages.length + 1}`, returnId: jordanReturn.id, authorId: activeUser.id, recipientIds: mode === 'internal' ? [users.alex.id] : [users.jordan.id], body, visibility: mode, createdAt: new Date().toISOString(), linkedEntityIds: [currentIssue.id, linkedField?.id ?? '', linkedDocument?.id ?? ''].filter(Boolean) }
+    void perform('message', () => { workflow.addMessage(next); setMessageBody('') }, mode === 'internal' ? 'Internal firm note added.' : 'Client-visible message sent.')
   }
 
   function createRequest() {
-    const next: DocumentRequest = { id: `session-request-${requests.length + 1}`, returnId: jordanReturn.id, title: requestTitle.trim() || 'Client clarification', description: 'Please clarify which bank statement is current and provide a corrected copy if one exists.', status: 'sent', requestedById: activeUser.id, assignedToId: users.jordan.id, dueDate: '2026-03-13', requestedDocumentKind: '1099INT', linkedIssueId: currentIssue.id, clientVisible: true }
-    void perform('request', () => setRequests((current) => [...current, next]), 'Simulated document request created and assigned to Jordan.')
+    void perform('request', () => workflow.upsertInterestRequest(requestTitle.trim() || 'Client clarification', activeUser.id), 'Simulated document request updated and assigned to Jordan.')
   }
 
   function assignNextAction() {
-    void perform('assign', () => setIssue((current) => current ? { ...current, nextActionOwnerId: assignee, ownerId: assignee, nextAction: assignee === users.jordan.id ? 'Jordan confirms whether a corrected statement was issued.' : 'Review the client clarification and resolve the interest conflict.' } : current), `Next action assigned to ${people[assignee]?.name ?? 'the selected owner'}.`)
+    void perform('assign', () => workflow.updateIssue((current) => ({ ...current, nextActionOwnerId: assignee, ownerId: assignee, nextAction: assignee === users.jordan.id ? 'Jordan confirms whether a corrected statement was issued.' : 'Review the client clarification and resolve the interest conflict.' })), `Next action assigned to ${people[assignee]?.name ?? 'the selected owner'}.`)
   }
 
   function toggleResolved() {
     const resolving = currentIssue.status !== 'resolved'
-    void perform('resolve', () => setIssue((current) => current ? { ...current, status: resolving ? 'resolved' : 'open' } : current), resolving ? 'Issue marked resolved.' : 'Issue reopened.')
+    void perform('resolve', () => workflow.updateIssue((current) => ({ ...current, status: resolving ? 'resolved' : 'open' })), resolving ? 'Issue marked resolved.' : 'Issue reopened.')
   }
 
   return (
     <div className="issue-page">
-      <div className="issue-page__topbar"><Link className="inline-action" to={returnUrl}><ArrowLeft size={16} aria-hidden="true" /> Return to Review</Link><span>Restores {linkedField?.label ?? 'selected field'}</span></div>
-      <header className="issue-header"><div><p className="eyebrow">Jordan Lee · 2025 return issue</p><h1>{issue.title}</h1><p>{isClient ? 'Your CPA needs one clarification before review can continue.' : issue.description}</p><div><Badge tone={issue.status === 'resolved' ? 'success' : 'danger'} dot>{issue.status}</Badge><Badge tone="warning" dot>{issue.severity}</Badge></div></div><Button variant={issue.status === 'resolved' ? 'secondary' : 'primary'} loading={pending === 'resolve'} disabled={isClient || pending !== null} leadingIcon={issue.status === 'resolved' ? <RotateCcw size={16} aria-hidden="true" /> : <Check size={16} aria-hidden="true" />} onClick={toggleResolved}>{issue.status === 'resolved' ? 'Reopen issue' : 'Resolve issue'}</Button></header>
+      <div className="issue-page__topbar"><Link className="inline-action" to={returnUrl}><ArrowLeft size={16} aria-hidden="true" /> {isClient ? 'Back to return home' : 'Return to Review'}</Link><span>{isClient ? 'Client-safe return context' : `Restores ${linkedField?.label ?? 'selected field'}`}</span></div>
+      <header className="issue-header"><div><p className="eyebrow">Jordan Lee · 2025 return issue</p><h1>{currentIssue.title}</h1><p>{isClient ? 'Your CPA needs one clarification before review can continue.' : currentIssue.description}</p><div><Badge tone={currentIssue.status === 'resolved' ? 'success' : 'danger'} dot>{currentIssue.status}</Badge><Badge tone="warning" dot>{currentIssue.severity}</Badge></div></div>{!isClient && <Button variant={currentIssue.status === 'resolved' ? 'secondary' : 'primary'} loading={pending === 'resolve'} disabled={pending !== null} leadingIcon={currentIssue.status === 'resolved' ? <RotateCcw size={16} aria-hidden="true" /> : <Check size={16} aria-hidden="true" />} onClick={toggleResolved}>{currentIssue.status === 'resolved' ? 'Reopen issue' : 'Resolve issue'}</Button>}</header>
 
       {pending && <div className="issue-processing" role="status"><LoadingState label="Updating the simulated workflow…" /></div>}
       {error && <ErrorState title="Collaboration action failed" description={error} onRetry={retryAction ?? undefined} />}
@@ -89,7 +89,7 @@ export function IssueWorkspace() {
 
       <div className="issue-layout">
         <div className="issue-main">
-          <Card className="issue-context-card"><dl className="issue-facts"><div><dt>Connected return</dt><dd><Link to={returnUrl}>{jordanReturn.title}</Link></dd></div><div><dt>Connected field</dt><dd><Link to={returnUrl}>{linkedField?.label}</Link></dd></div><div><dt>Connected document</dt><dd><Link to={`/documents/${linkedDocument?.id}?from=issue&field=${returnFieldId}`}>{linkedDocument?.name}</Link></dd></div><div><dt>Current owner</dt><dd>{people[issue.ownerId ?? '']?.name ?? 'Unassigned'}</dd></div><div><dt>Who acts next</dt><dd>{people[issue.nextActionOwnerId ?? '']?.name ?? 'Unassigned'}</dd></div><div><dt>Due date</dt><dd><CalendarDays size={15} aria-hidden="true" /> Mar 13, 2026</dd></div></dl><div className="issue-next-action"><AlertTriangle size={18} aria-hidden="true" /><div><strong>{isClient ? 'What we need from you' : 'Current blocker and resolution'}</strong><p>{isClient ? 'Confirm whether First Community Bank sent a corrected statement.' : issue.nextAction}</p></div></div></Card>
+          <Card className="issue-context-card"><dl className="issue-facts"><div><dt>Connected return</dt><dd>{isClient ? jordanReturn.title : <Link to={staffReturnUrl}>{jordanReturn.title}</Link>}</dd></div><div><dt>Connected field</dt><dd>{isClient ? linkedField?.label : <Link to={staffReturnUrl}>{linkedField?.label}</Link>}</dd></div><div><dt>Connected document</dt><dd><Link to={`/documents/${linkedDocument?.id}?from=issue&field=${returnFieldId}`}>{linkedDocument?.name}</Link></dd></div><div><dt>Current owner</dt><dd>{people[currentIssue.ownerId ?? '']?.name ?? 'Unassigned'}</dd></div><div><dt>Who acts next</dt><dd>{people[currentIssue.nextActionOwnerId ?? '']?.name ?? 'Unassigned'}</dd></div><div><dt>Due date</dt><dd><CalendarDays size={15} aria-hidden="true" /> Mar 13, 2026</dd></div></dl><div className="issue-next-action"><AlertTriangle size={18} aria-hidden="true" /><div><strong>{isClient ? 'What we need from you' : 'Current blocker and resolution'}</strong><p>{isClient ? 'Confirm whether First Community Bank sent a corrected statement.' : currentIssue.nextAction}</p></div></div></Card>
 
           <section className="conversation" aria-labelledby="conversation-title"><header><div><p className="eyebrow">Contextual collaboration</p><h2 id="conversation-title">Message history</h2></div><Badge tone="neutral">{visibleMessages.length} messages</Badge></header><ol>{visibleMessages.map((message) => { const author = people[message.authorId]; return <li key={message.id} className={message.visibility === 'internal' ? 'conversation-message conversation-message--internal' : 'conversation-message'}><div className="conversation-message__meta"><strong>{author?.name ?? 'TaxFlow user'}</strong><span>{dateTime.format(new Date(message.createdAt))}</span></div>{message.visibility === 'internal' && <div className="internal-visibility"><LockKeyhole size={14} aria-hidden="true" /><strong>Internal firm note</strong> · Visible only to Northstar staff</div>}<p>{message.body}</p></li>})}</ol></section>
 
@@ -97,13 +97,13 @@ export function IssueWorkspace() {
         </div>
 
         <aside className="issue-related" aria-label="Related items and actions">
-          <Card title="Related items"><nav><Link to={returnUrl}><FileText size={16} aria-hidden="true" /><span>Return and field<strong>{linkedField?.label}</strong></span></Link><Link to={`/documents/${linkedDocument?.id}?from=issue&field=${returnFieldId}`}><FileText size={16} aria-hidden="true" /><span>Source document<strong>{linkedDocument?.name}</strong></span></Link><Link to={returnUrl}><Bot size={16} aria-hidden="true" /><span>AI recommendation<strong>{linkedInsight?.title}</strong></span></Link>{requests.map((request) => <Link key={request.id} to={`/client/requests/${request.id}?from=issue&field=${returnFieldId}`}><FileQuestion size={16} aria-hidden="true" /><span>Outstanding request<strong>{request.title}</strong></span></Link>)}</nav></Card>
+          <Card title="Related items"><nav>{!isClient && <Link to={staffReturnUrl}><FileText size={16} aria-hidden="true" /><span>Return and field<strong>{linkedField?.label}</strong></span></Link>}<Link to={`/documents/${linkedDocument?.id}?from=issue&field=${returnFieldId}`}><FileText size={16} aria-hidden="true" /><span>Source document<strong>{linkedDocument?.name}</strong></span></Link>{!isClient && <Link to={staffReturnUrl}><Bot size={16} aria-hidden="true" /><span>AI recommendation<strong>{linkedInsight?.title}</strong></span></Link>}{requests.map((request) => <Link key={request.id} to={`/client/requests/${request.id}?from=issue&field=${returnFieldId}`}><FileQuestion size={16} aria-hidden="true" /><span>Outstanding request<strong>{request.title}</strong></span></Link>)}</nav></Card>
           {!isClient && <Card title="Assign next action"><SelectField label="Owner" value={assignee} onChange={(event) => setAssignee(event.target.value)} options={[{ label: 'Maya Chen — me', value: users.maya.id }, { label: 'Alex Rivera — reviewer', value: users.alex.id }, { label: 'Jordan Lee — client', value: users.jordan.id }]} /><Button variant="secondary" loading={pending === 'assign'} disabled={pending !== null} onClick={assignNextAction}>Update owner</Button></Card>}
           {!isClient && <Card title="Create client request"><label className="issue-request-label">Request title<input value={requestTitle} onChange={(event) => setRequestTitle(event.target.value)} aria-describedby="request-action-help" /></label><Button variant="secondary" loading={pending === 'request'} disabled={pending !== null || !requestTitle.trim()} aria-describedby="request-action-help" leadingIcon={<Link2 size={16} aria-hidden="true" />} onClick={createRequest}>Create simulated request</Button><small id="request-action-help">{requestTitle.trim() ? 'No file storage or real message is used.' : 'Enter a request title to enable this action.'}</small></Card>}
           {isClient && <Card title="Your next action"><p>Open the outstanding request and confirm which statement is current.</p><Link className="inline-action" to={`/client/requests/${requests[0]?.id}?from=issue&field=${returnFieldId}`}>Open request <FileQuestion size={16} aria-hidden="true" /></Link></Card>}
         </aside>
       </div>
-      <ReturnStatusTimeline stages={jordanReturnTimeline} audience={isClient ? 'client' : 'staff'} compact />
+      <ReturnStatusTimeline stages={workflow.returnTimeline} audience={isClient ? 'client' : 'staff'} compact />
     </div>
   )
 }

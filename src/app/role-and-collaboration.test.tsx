@@ -6,6 +6,8 @@ import { IssueWorkspace } from '../features/collaboration/IssueWorkspace'
 import { AppShell } from './AppShell'
 import { getNavigationItems } from './navigation'
 import { RoleContext } from './role-context'
+import { ClientExperienceProvider } from '../features/client/ClientExperienceProvider'
+import { WorkflowProvider } from '../features/workflow/WorkflowProvider'
 
 describe('role-aware experiences', () => {
   it('returns navigation appropriate to each staff role', () => {
@@ -31,7 +33,7 @@ describe('role-aware experiences', () => {
     render(
       <MemoryRouter initialEntries={['/returns/return-jordan-2025/issues/issue-interest-conflict?field=field-interest']}>
         <RoleContext.Provider value={{ activeUser: users.jordan, activeRole: roles.client, selectUser: vi.fn() }}>
-          <Routes><Route path="/returns/:returnId/issues/:issueId" element={<IssueWorkspace />} /></Routes>
+          <ClientExperienceProvider><WorkflowProvider><Routes><Route path="/returns/:returnId/issues/:issueId" element={<IssueWorkspace />} /></Routes></WorkflowProvider></ClientExperienceProvider>
         </RoleContext.Provider>
       </MemoryRouter>,
     )

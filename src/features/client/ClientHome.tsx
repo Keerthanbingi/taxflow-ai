@@ -4,6 +4,7 @@ import { jordanDocumentRequests, jordanMessages } from '../../data'
 import { Badge, Button, Card, EmptyState } from '../../components/ui'
 import { ReturnStatusTimeline } from '../status/ReturnStatusTimeline'
 import { useClientExperience } from './client-context'
+import { useWorkflow } from '../workflow/workflow-context'
 import './client.css'
 
 const clientDate = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' })
@@ -11,6 +12,7 @@ const clientDate = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numer
 export function ClientHome() {
   const [params] = useSearchParams()
   const experience = useClientExperience()
+  const workflow = useWorkflow()
   const previewNoAction = params.get('state') === 'no-action'
   const noAction = previewNoAction || experience.onboardingComplete
   const primaryKind = experience.interestClarification === 'outstanding' ? 'clarification' : experience.charityReceipt === 'outstanding' ? 'document' : null
@@ -21,10 +23,11 @@ export function ClientHome() {
     { label: 'Share your initial tax documents', complete: true },
     { label: 'Answer your open questions', complete: experience.onboardingComplete },
   ]
+  const completedStageCount = workflow.returnTimeline.filter((stage) => stage.state === 'complete').length
 
   return (
     <div className="client-page client-home-page">
-      <header className="client-welcome"><div><p className="eyebrow">Jordan Lee · 2025 return</p><h1>{noAction ? 'You’re all caught up, Jordan' : 'Welcome, Jordan — one quick answer keeps things moving'}</h1><p>{noAction ? 'Maya has what she needs and will contact you if anything else comes up.' : 'Your information is secure in this fictional prototype. Start with the highlighted request below.'}</p></div><div className="client-progress-pill" aria-label="Return progress"><strong>{noAction ? '6' : '5'} of 9</strong><span>return steps complete</span></div></header>
+      <header className="client-welcome"><div><p className="eyebrow">Jordan Lee · 2025 return</p><h1>{noAction ? 'You’re all caught up, Jordan' : 'Welcome, Jordan — one quick answer keeps things moving'}</h1><p>{noAction ? 'Maya has what she needs and will contact you if anything else comes up.' : 'This fictional workspace uses simulated information. Start with the highlighted request below.'}</p></div><div className="client-progress-pill" aria-label="Return progress"><strong>{completedStageCount} of 9</strong><span>return steps complete</span></div></header>
 
       {noAction ? (
         <Card className="client-no-action"><EmptyState title="No action required right now" description="Maya is reviewing your response. You can check progress or read your secure messages while you wait." action={previewNoAction ? <Link to="/client/home"><Button variant="secondary">Return to active demo</Button></Link> : undefined} /></Card>
@@ -48,7 +51,7 @@ export function ClientHome() {
         <details className="client-help"><summary><HelpCircle size={18} aria-hidden="true" /><strong>Need help understanding a request?</strong></summary><p>Requests explain what is needed, why it matters, and what happens next. You can return without submitting, and no real files leave your device in this prototype.</p><p><LockKeyhole size={14} aria-hidden="true" /> Only client-safe information is shown in this workspace.</p></details>
       </div>
 
-      <ReturnStatusTimeline stages={experience.clientTimeline} audience="client" />
+      <ReturnStatusTimeline stages={workflow.returnTimeline} audience="client" />
       {experience.onboardingComplete && <Button variant="ghost" size="small" leadingIcon={<RotateCcw size={15} aria-hidden="true" />} onClick={experience.resetDemo}>Reset client demo</Button>}
     </div>
   )

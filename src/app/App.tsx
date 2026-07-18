@@ -13,6 +13,7 @@ import { IssueWorkspace } from '../features/collaboration/IssueWorkspace'
 import { ClientExperienceProvider } from '../features/client/ClientExperienceProvider'
 import { ClientHome } from '../features/client/ClientHome'
 import { ClientRequestPage } from '../features/client/ClientRequestPage'
+import { WorkflowProvider } from '../features/workflow/WorkflowProvider'
 import './App.css'
 
 function HomeRedirect() {
@@ -28,7 +29,7 @@ function StaffRoute({ children }: { children: ReactNode }) {
 export default function App() {
   return (
     <RoleProvider>
-      <ClientExperienceProvider><Routes>
+      <ClientExperienceProvider><WorkflowProvider><Routes>
         <Route element={<AppShell />}>
           <Route index element={<HomeRedirect />} />
           <Route path="cpa/dashboard" element={<StaffRoute><CpaDashboard /></StaffRoute>} />
@@ -40,7 +41,7 @@ export default function App() {
           <Route path="not-found" element={<NotFoundPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
-      </Routes></ClientExperienceProvider>
+      </Routes></WorkflowProvider></ClientExperienceProvider>
     </RoleProvider>
   )
 }

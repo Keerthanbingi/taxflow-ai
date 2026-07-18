@@ -1,7 +1,8 @@
 import { FileText, Home } from 'lucide-react'
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { jordanReturn, jordanSourceDocuments } from '../../data'
 import { Badge, Button, Card, EmptyState } from '../../components/ui'
+import { useRole } from '../../app/role-context'
 
 function Placeholder({ eyebrow, title, description, children }: { eyebrow: string; title: string; description: string; children?: React.ReactNode }) {
   return (
@@ -14,8 +15,12 @@ function Placeholder({ eyebrow, title, description, children }: { eyebrow: strin
 
 export function DocumentPage() {
   const { documentId } = useParams()
+  const [params] = useSearchParams()
+  const { activeRole } = useRole()
   const document = jordanSourceDocuments.find((item) => item.id === documentId)
-  return <Placeholder eyebrow="Source document" title={document?.name ?? 'Source document'} description={document ? `${document.issuer} · ${document.taxYear} · ${document.pageCount} page${document.pageCount === 1 ? '' : 's'}` : 'This deep link is stable even when a document is not in the sample fixture.'}><div className="placeholder-summary"><div><Badge tone={document?.processingState === 'needsReview' ? 'warning' : 'success'} dot>{document?.processingState ?? 'Route available'}</Badge><h2>Connected return context</h2><p>This fictional document supports Jordan Lee’s 2025 return. Return to the taxable-interest field without losing selection.</p></div><Link className="inline-action" to={`/returns/${jordanReturn.id}?field=field-interest`}><FileText size={17} aria-hidden="true" /> Return to Review</Link></div></Placeholder>
+  const fieldId = params.get('field') ?? (documentId === 'doc-w2-acme' ? 'field-wages' : 'field-interest')
+  const returnUrl = activeRole.kind === 'client' ? '/client/home' : `/returns/${jordanReturn.id}?field=${encodeURIComponent(fieldId)}`
+  return <Placeholder eyebrow="Source document" title={document?.name ?? 'Source document'} description={document ? `${document.issuer} · ${document.taxYear} · ${document.pageCount} page${document.pageCount === 1 ? '' : 's'}` : 'This document is not in the sample fixture.'}><div className="placeholder-summary"><div><Badge tone={document?.processingState === 'needsReview' ? 'warning' : document ? 'success' : 'warning'} dot>{document?.processingState ?? 'Not available'}</Badge><h2>Connected return context</h2><p>{document ? 'This fictional document supports Jordan Lee’s 2025 return.' : 'Choose a document from the return workspace to preserve its source context.'}</p></div><Link className="inline-action" to={returnUrl}><FileText size={17} aria-hidden="true" /> {activeRole.kind === 'client' ? 'Back to return home' : 'Return to Review'}</Link></div></Placeholder>
 }
 
 export function NotFoundPage() {

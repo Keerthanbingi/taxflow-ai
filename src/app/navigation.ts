@@ -7,7 +7,7 @@ const navigation: Record<Role['kind'], NavigationItem[]> = {
   preparer: [
     { label: 'Work Queue', to: '/cpa/dashboard', icon: LayoutDashboard },
     { label: 'Returns', to: '/returns/return-jordan-2025', icon: FileText },
-    { label: 'Documents', to: '/documents/document-w2-acme', icon: FolderOpen },
+    { label: 'Documents', to: '/documents/doc-w2-acme?field=field-wages', icon: FolderOpen },
     { label: 'Requests', to: '/client/requests/request-charity-receipt', icon: Inbox },
   ],
   reviewer: [
@@ -17,7 +17,7 @@ const navigation: Record<Role['kind'], NavigationItem[]> = {
   ],
   client: [
     { label: 'Home', to: '/client/home', icon: Home },
-    { label: 'Documents', to: '/documents/document-w2-acme', icon: FolderOpen },
+    { label: 'Documents', to: '/documents/doc-w2-acme?field=field-wages', icon: FolderOpen },
     { label: 'Messages', to: '/returns/return-jordan-2025/issues/issue-interest-conflict?field=field-interest', icon: MessageSquare },
   ],
   firmAdministrator: [
